@@ -4,49 +4,59 @@ How a release is made since the packages are built by GitHub Actions: what the w
 person still does, how to set up code signing, and how anyone can verify the published files. The
 manual build in [BUILDING.md](BUILDING.md) stays the reference for building on your own machine.
 
-The current regular releases are **product 10.5.11.0** and **Manager 2.3.5**,
-published on **28 November 2026** (a key-generator fix, LibreSSL 4.4.1 and three security fixes in
-the Manager). They use the owner-authorized unsigned manual process below.
+The current regular releases are **product 10.5.12.0** and **Manager 2.4.0**,
+published on **8 December 2026** (updates from within the Manager, and a fix for saved settings that
+did not take effect). They use the owner-authorized unsigned manual process below.
 The separate `v*` and `manager-v*` tag workflows still require Authenticode signing, a timestamp and
 verification of every executable payload. Their signing gates are unchanged. Signing remains pending;
 no signed release is claimed here.
 
-Manager assets: [EXE](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.3.5/OpenSSHServerPNManager.exe)
-and [required `.exe.config`](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.3.5/OpenSSHServerPNManager.exe.config)
+Manager assets: [EXE](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.4.0/OpenSSHServerPNManager.exe)
+and [required `.exe.config`](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.4.0/OpenSSHServerPNManager.exe.config)
 (keep them together). The published files and **Manager's Latest** designation have
 been verified.
 
 ### Unsigned regular releases
 
-The owner authorized regular, unsigned publication under `release-v10.5.11.0` and
-`release-manager-v2.3.5`, with **Manager 2.3.5 marked Latest** (following product 10.5.10.0 /
-Manager 2.3.4, 10.5.9.0 / 2.3.3, 10.5.8.0 / 2.3.2 and 10.5.7.0 / 2.3.1). These namespaces do not
-trigger the signed `v*` / `manager-v*` tag workflows. Publication is manual and consumes
+The owner authorized regular, unsigned publication under `release-v10.5.12.0` and
+`release-manager-v2.4.0`, with **Manager 2.4.0 marked Latest** (following product 10.5.11.0 /
+Manager 2.3.5, 10.5.10.0 / 2.3.4, 10.5.9.0 / 2.3.3, 10.5.8.0 / 2.3.2 and 10.5.7.0 / 2.3.1). These
+namespaces do not trigger the signed `v*` / `manager-v*` tag workflows. Publication is manual and consumes
 the exact artifacts from a successful hosted build, rather than rebuilding
 or replacing its tested bytes. A regular/Latest label is a release-channel decision;
 it does not add a publisher signature or a cryptographic attestation.
 
-Source branch: `release/10.5.11.0` ([pull request #23](https://github.com/patnawa/openssh_server_pn/pull/23)).
-Source: [0754aa6](https://github.com/patnawa/openssh_server_pn/commit/0754aa616e1eed8b1dd783dc3b73ff5488ae70ff). The run was started by the pull request and checked out its merge
-commit `1d2deab`, whose tree (`f976e1e`) is identical to the tree of `0754aa6`; the tags name `0754aa6`.
-Hosted manager checks: **319 unit tests, 49 GUI checks, 13 installer-fixture checks**.
-Manager SHA-256: `64E89000B9D83A485533D1CB5E54301AB8E020E8A4C4A2222964C0855B7C11DA`,
+The Manager's update check (2.4.0 and later) reads this channel: it offers only regular releases
+(not drafts or prereleases) whose tags are `release-v<a.b.c.d>` (the MSI named
+`OpenSSH-<Win64|Win32|ARM64>-v<version>.msi`) and `release-manager-v<a.b.c>` (`OpenSSHServerPNManager.exe`
+and `.exe.config`), and installs a file only when it matches the release's `SHA256SUMS.txt`. Keep those
+names and that file in every release, and publish only after the checks below: a published regular
+release is offered to every Manager within a day.
+
+Source branch: `release/10.5.12.0` ([pull request #25](https://github.com/patnawa/openssh_server_pn/pull/25)).
+Source: [03c1243](https://github.com/patnawa/openssh_server_pn/commit/03c1243c8c6c63885873ff2765145aaae1603556). The run was started by the pull request and checked out its merge
+commit `fdee712`, whose tree (`1a0a13f`) is identical to the tree of `03c1243`; the tags name `03c1243`.
+Hosted manager checks: **328 unit tests, 49 GUI checks, 13 installer-fixture checks**.
+Manager SHA-256: `E542529E5E27B3F859591BDFC8CEA778916081DB797670D1B0FCD10A82F1302F`,
 built twice byte-identically in CI and committed as the `bin/` executable the install gates compare
-(the same bytes were built on Linux with the pinned compiler before the push).
-The [product run, including Manager validation](https://github.com/patnawa/openssh_server_pn/actions/runs/46109397192),
+(the same bytes were built twice on Windows 11 with the pinned compiler before the push).
+The [product run, including Manager validation](https://github.com/patnawa/openssh_server_pn/actions/runs/47987953427),
 completed successfully: x64/x86/ARM64 build, 767 native unit tests, crypto and configuration gates and
 188 installer script checks per architecture passed. All four installation lanes (Server 2022,
-Server 2025, PowerShell 2.0 and Windows 11 ARM64) passed 368/368 installed self-tests, actual SYSTEM
+Server 2025, PowerShell 2.0 and Windows 11 ARM64) passed 377/377 installed self-tests, actual SYSTEM
 process-termination recovery, wizard launch, client-only, authentication, SSH/SFTP and installer
 lifecycle checks. The release-files gate passed. Informational Pester: 159 passed, 0 failures, 1 ignored.
 
-The [product release](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.11.0)
-and [Manager release](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.3.5)
-are published regular releases (`isDraft=false`, `isPrerelease=false`) at source `0754aa6`.
+The [product release](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.12.0)
+and [Manager release](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.4.0)
+are published regular releases (`isDraft=false`, `isPrerelease=false`) at source `03c1243`.
 The build of each MSI checked that it contains the tested manager (`Test-MsiPayload.ps1`; the MSIs were
 not unpacked again for publication). All 11 product and 8 Manager assets were downloaded afresh from the
 drafts before publication and again from the public URLs after publication; all 19 matched the staging
-files byte for byte. GitHub's Latest release was verified as Manager 2.3.5; the product is not marked Latest.
+files byte for byte. GitHub's Latest release was verified as Manager 2.4.0; the product is not marked Latest.
+After publication, Manager 2.4.0 copied into the install folder of an installed 10.5.11.0 (x64) offered
+`OpenSSH-Win64-v10.5.12.0.msi`, and a build reporting itself as 2.3.0 was offered `release-manager-v2.4.0`
+and downloaded both files with matching hashes.
 
 1. Select the frozen source commit and wait for every required manager, native and
    installation job on that commit. Keep the broader informational Pester result clearly
@@ -306,7 +316,7 @@ manager 1.5.0) have no attestations; their hashes are in the changelog.
 
 - **winget.** [`packaging/winget`](../packaging/winget) retains historical manifests for 10.5.4.0 and
   10.5.5.0 under the proposed identifier `Patnawa.OpenSSHServerPN` (reviewers may ask for another).
-  Manifest updates for 10.5.7.0 through 10.5.11.0 remain pending. For a new version, copy a version folder, update
+  Manifest updates for 10.5.7.0 through 10.5.12.0 remain pending. For a new version, copy a version folder, update
   the version, URLs, SHA-256 and product codes, run
   `winget validate --manifest <folder>`, and submit it to
   [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) (for example with
