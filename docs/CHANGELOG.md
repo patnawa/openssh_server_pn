@@ -27,11 +27,25 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
-## 10.5.12.0 / Manager 2.3.6 (2026-12-08)
+## 10.5.12.0 / Manager 2.4.0 (2026-12-08)
 
-A Manager fix for settings that were saved but not put into effect. OpenSSH stays at 10.5p1 (10.6p2
-is available upstream and is not merged here). The product's third version field advances for MSI
-upgrades; the product changes only by the Manager it installs.
+Updates from within the Manager, and a fix for settings that were saved but not put into effect.
+OpenSSH stays at 10.5p1 (10.6p2 is available upstream and is not merged here). The product's third
+version field advances for MSI upgrades; the product changes only by the Manager it installs.
+
+**Updates (new).** When its window opens, at most once a day, the Manager reads the project's GitHub
+releases and, when a newer regular release exists, asks: upgrade now, ask again tomorrow, or skip that
+version. *About, Check for updates* checks at once. A Manager installed by the package downloads the
+package of the installed architecture (from the PE header of `ssh.exe`) into a new folder only SYSTEM
+and Administrators can change, starts Windows Installer with its window and a log, and closes; any
+other copy replaces its own executable and `.exe.config` (the previous ones stay as `*.old` until the
+next start, and come back when a file cannot be replaced) and starts again. Every file must match the
+release's `SHA256SUMS.txt`; drafts and prereleases are never offered. The releases are unsigned, so
+the check proves a file is the one published with the release, not who published it. The client
+workspace, without administrator rights, opens the release page for a package update. The automatic
+check is a preference on the About tab (on by default). `--update-check` prints what a check finds
+without downloading. Builds now also reference `System.Runtime.Serialization` and `System.Xml` of
+.NET Framework 4.5 (the list of releases is JSON).
 
 **Manager.** When configuration recovery (the scheduled task that brings the previous settings back
 without an answer) could not be armed, the setup wizard, the Authentication, SFTP and Hardening tabs,
@@ -60,8 +74,20 @@ penalties (`PerSourcePenalties`, on by default since OpenSSH 9.8) refuse an addr
 minutes after repeated failed logins, also with a key that would now be accepted, until they expire or
 sshd restarts.
 
-**Verification.** Manager compiled with the pinned toolchain on Windows 11; 319 unit tests passed.
-Pending in CI: GUI checks, native builds and tests, installation lanes.
+**Verification.** On Windows 11 Pro x64, Manager 2.4.0 compiled with the pinned toolchain (warnings as
+errors): 328 unit tests passed (nine new ones for updates: choosing the release and the package of an
+architecture, tag forms, prereleases and drafts, `SHA256SUMS.txt`, the PE header, the daily schedule, and
+replacing the executable with its roll-back when a file cannot be replaced), 49 GUI checks passed.
+Against the live GitHub releases: `--update-check` of 2.4.0 outside the install folder found no newer
+Manager; copied into the install folder of an installed 10.5.11.0 it recognised the x64 package
+10.5.11.0 and found no newer package; a build that reported itself as 2.3.0 was offered
+`release-manager-v2.3.5`, downloaded both files and matched them with its `SHA256SUMS.txt` (the
+executable's hash is the published 2.3.5 hash). Not tested: the question and the installation of a
+package through Windows Installer, which need a newer published release. Elevated, against the installed
+10.5.11.0 server: `--check` OK, `--selftest` 377 passed, `--keytest` and `--authtest` passed. Built twice
+byte-identically, SHA-256 `E542529E5E27B3F859591BDFC8CEA778916081DB797670D1B0FCD10A82F1302F`. The 2.3.6
+state of this branch (the restart fix alone) passed its full CI run. Pending in CI for 2.4.0: the build
+twice, native builds and tests, installation lanes.
 
 ## 10.5.11.0 / Manager 2.3.5 (2026-11-28)
 

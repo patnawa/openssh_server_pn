@@ -898,6 +898,9 @@ namespace OpenSSHServerPNManager
         }
 
         // ---------------- Sending ----------------
+        /// <summary>The same for the update check (Updates).</summary>
+        internal static void EnableTls12() { Tls12(); }
+
         private static void Tls12()
         {
             // TLS 1.2 (3072) and 1.3 (12288) where Windows has them; .NET Framework 4.x may default to older ones.
