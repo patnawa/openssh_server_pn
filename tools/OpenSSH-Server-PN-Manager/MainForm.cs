@@ -744,20 +744,9 @@ namespace OpenSSHServerPNManager
                     Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             // A port saved earlier without a restart takes effect now.
             var firewallBack = await OpenFirewallForPort(false);
-            try
-            {
-                await RestartWithRollback(rollback.Backup, firewallBack == null ? null : firewallBack.Undo,
-                    firewallBack == null ? null : firewallBack.Apply, firewallBack == null ? null : firewallBack.Keep, !rollback.FromRecord);
-            }
-            catch (RecoveryNotArmedException ex)
-            {
-                // Nothing was changed. Before automatic rollback this button restarted sshd as it is, and it still can.
-                if (MessageBox.Show(this, "Automatic rollback is unavailable: " + ex.Reason + "\n\nRestart sshd without it? sshd starts with the saved settings, and nothing brings back the previous ones if they lock you out.",
-                        Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-                { Status("sshd was not restarted: automatic rollback is unavailable"); return; }
-                if (firewallBack != null) await firewallBack.Apply();
-                await PlainRestart();
-            }
+            // When recovery cannot be armed, RestartWithRollback offers the restart without it.
+            await RestartWithRollback(rollback.Backup, firewallBack == null ? null : firewallBack.Undo,
+                firewallBack == null ? null : firewallBack.Apply, firewallBack == null ? null : firewallBack.Keep, !rollback.FromRecord);
         }
 
         private async Task PlainRestart()
@@ -1567,7 +1556,15 @@ namespace OpenSSHServerPNManager
                 {
                     var message = "sshd_config is saved, but sshd was NOT restarted, so the saved settings are not in effect yet: configuration recovery could not be armed.\n\n" + ex.Message;
                     if (!RestartWithoutRecoveryAllowed(ex)) throw new ConfigException(message);
-                    throw new RecoveryNotArmedException(message, ex.Message);
+                    // Every caller has saved sshd_config already. Throwing here left it saved but not in effect (the setup
+                    // wizard, the Authentication and SFTP tabs, partners, Save and restart) until sshd was restarted by hand,
+                    // and skipped the firewall step. Offer the restart here instead, as the Dashboard always did: without
+                    // the recovery task, the previous file still comes back when sshd does not start, or on Restore.
+                    Log.Error("Configuration recovery could not be armed", ex, false);
+                    if (MessageBox.Show(this, "Automatic rollback is unavailable: " + ex.Message + "\n\nRestart sshd without it? sshd starts with the saved settings; if it does not start, or you choose Restore afterwards, the previous file comes back, but nothing restores it if this window closes first.",
+                            Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                        throw new ConfigException(message);
+                    recovery = null;
                 }
             }
             if (apply != null)
@@ -1638,6 +1635,15 @@ namespace OpenSSHServerPNManager
                 ShowRestored(result);
                 return false;
             }
+            if (backup == null || !File.Exists(backup))
+            {
+                // A restart without recovery of a first sshd_config: there is no previous file to put back.
+                Log.Info("Restore was chosen after the restart, but there is no previous sshd_config to restore");
+                Status("No previous settings to restore; sshd runs the saved settings");
+                MessageBox.Show(this, "There is no previous sshd_config to restore, so sshd keeps running the saved settings. Change them on the Settings tab or restore a backup there.",
+                    Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return true;
+            }
             Exception startError = null; string replaced = null;
             await BgAsync("Restoring the previous settings...", () =>
             {
@@ -1653,13 +1659,6 @@ namespace OpenSSHServerPNManager
                 (replaced != null ? "\n\nThe new settings are kept as " + Path.GetFileName(replaced) + " (Settings tab, Backups), in case you want them back." : ""),
                 Program.AppName, MessageBoxButtons.OK, startError == null ? MessageBoxIcon.Information : MessageBoxIcon.Error);
             return false;
-        }
-
-        /// <summary>Recovery could not be armed for a restart, and nothing was changed: a restart without it may be offered.</summary>
-        private sealed class RecoveryNotArmedException : ConfigException
-        {
-            public readonly string Reason;
-            public RecoveryNotArmedException(string message, string reason) : base(message) { Reason = reason; }
         }
 
         /// <summary>
