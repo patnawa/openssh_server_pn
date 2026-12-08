@@ -27,6 +27,42 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
+## 10.5.12.0 / Manager 2.3.6 (2026-12-08)
+
+A Manager fix for settings that were saved but not put into effect. OpenSSH stays at 10.5p1 (10.6p2
+is available upstream and is not merged here). The product's third version field advances for MSI
+upgrades; the product changes only by the Manager it installs.
+
+**Manager.** When configuration recovery (the scheduled task that brings the previous settings back
+without an answer) could not be armed, the setup wizard, the Authentication, SFTP and Hardening tabs,
+partner setup, *Save and restart sshd* and *Restore* stopped with an error after `sshd_config` had
+been saved: sshd kept running the previous settings, and the wizard skipped its firewall step, until
+sshd was restarted by hand. Only the Dashboard's *Restart* offered to go on without recovery. Every
+restart now offers that: sshd restarts with the saved settings, the firewall step runs, and the
+previous file still comes back when sshd does not start or on *Restore* in the confirmation dialog.
+A refusal from the recovery journal itself (another change pending, the file changed meanwhile,
+another operation running) still stops without a restart.
+
+**Libraries.** Checked against upstream on 2026-12-08: LibreSSL 4.4.1, libfido2 1.17.0 and zlib 1.4
+are the latest releases. libcbor stays at 0.14.1: 0.15.x returns no storage for empty arrays, maps and
+strings, which libfido2 1.17.0 treats as errors, so `sk-` keys would fail; its advisory
+GHSA-395p-m7q2-jqh7 is not reachable from libfido2 or OpenSSH ([BUILDING.md](BUILDING.md), section 6).
+
+**Investigated, not changed.** A first silent installation of 10.5.11.0 on Windows 11 x64 started sshd
+listening on port 22 within two seconds, with host keys and permissions as expected, and the installed
+Manager's `--keytest` passed (16 checks: Ed25519, ECDSA P-256/384/521, RSA 3072/4096, with and without
+a passphrase, logged in with each). Twenty stop-and-start cycles as the Manager does them left sshd
+listening every time, although the old process was usually still exiting when the new one started.
+Two causes of "cannot connect after installing" that are behaviour, not defects: on Windows 10 and 11
+the firewall rule covers Domain and Private networks only, so a computer whose network is Public is
+not reachable from others (`FIREWALL_PROFILES=all`, or make the network Private); and sshd's per-source
+penalties (`PerSourcePenalties`, on by default since OpenSSH 9.8) refuse an address for up to 10
+minutes after repeated failed logins, also with a key that would now be accepted, until they expire or
+sshd restarts.
+
+**Verification.** Manager compiled with the pinned toolchain on Windows 11; 319 unit tests passed.
+Pending in CI: GUI checks, native builds and tests, installation lanes.
+
 ## 10.5.11.0 / Manager 2.3.5 (2026-11-28)
 
 A key-generator fix, LibreSSL 4.4.1 and three fixes from a security review of the Manager. OpenSSH
