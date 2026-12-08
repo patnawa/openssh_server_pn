@@ -60,6 +60,7 @@ namespace OpenSSHServerPNManager
                 FollowUpClientTests.Run(test, tmpDir);
                 SftpConfigurationTests.Run(test);
                 RemainingAreaTests.Run(test, tmpDir);
+                UpdateTests.Run(test, tmpDir);
                 if (!unitOnly) Server(test, tmpDir);
             }
             finally { try { Directory.Delete(tmpDir, true); } catch { } }

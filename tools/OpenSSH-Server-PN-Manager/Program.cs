@@ -52,9 +52,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyDescription("Management console of OpenSSH Server PN: service, configuration, login methods, SFTP, keys, firewall, logs and hardening")]
 [assembly: System.Reflection.AssemblyCompany(OpenSSHServerPNManager.Program.Publisher)]
 [assembly: System.Reflection.AssemblyCopyright(OpenSSHServerPNManager.Program.Copyright)]
-[assembly: System.Reflection.AssemblyVersion("2.3.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.3.6.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.3.6")]
+[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.4.0")]
 
 namespace OpenSSHServerPNManager
 {
@@ -64,7 +64,7 @@ namespace OpenSSHServerPNManager
     internal static class Program
     {
         public const string AppName = "OpenSSH Server PN Manager";
-        public const string AppVersion = "2.3.6";
+        public const string AppVersion = "2.4.0";
         public const string Publisher = "patnawa";
         public const string Copyright = "Copyright © 2026 patnawa";
         public const string Website = "https://github.com/patnawa/openssh_server_pn";
@@ -144,6 +144,9 @@ namespace OpenSSHServerPNManager
                 if (ki >= 0) { Unattended = true; return KeyGen.RunKeyTest(ki + 1 < args.Length ? args[ki + 1] : null); }
                 int ai = Array.FindIndex(args, a => a.Equals("--authtest", StringComparison.OrdinalIgnoreCase));
                 if (ai >= 0) { Unattended = true; return AuthTest.Run(ai + 1 < args.Length ? args[ai + 1] : null); }
+                // What an update check finds (0 newest, 2 newer release, 1 error); downloads and installs nothing.
+                int uc = Array.FindIndex(args, a => a.Equals("--update-check", StringComparison.OrdinalIgnoreCase));
+                if (uc >= 0) { Unattended = true; return Updates.RunCheck(uc + 1 < args.Length ? args[uc + 1] : null); }
                 // The scheduled tasks of the Alerts tab (as SYSTEM): --agent watch (every minute), --agent daily (each night); --agent uninstall (the MSI, as SYSTEM, when the package is removed).
                 int gi = Array.FindIndex(args, a => a.Equals("--agent", StringComparison.OrdinalIgnoreCase));
                 if (gi >= 0) { Unattended = true; return Agent.Run(gi + 1 < args.Length ? args[gi + 1] : ""); }
@@ -195,6 +198,7 @@ namespace OpenSSHServerPNManager
                 return 1;
             }
 
+            Updates.RemoveLeftovers();
             Application.Run(new MainForm(ClientMode));
             return 0;
         }

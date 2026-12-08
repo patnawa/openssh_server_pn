@@ -196,11 +196,14 @@ namespace OpenSSHServerPNManager
             };
             Shown += async (s, e) =>
             {
-                if (_clientOnly) { await SafeAsync(LoadClient); return; }
+                if (_clientOnly) { await SafeAsync(LoadClient); await CheckForUpdatesAtStart(); return; }
                 await SafeAsync(LoadEverything); _timer.Start(); await SafeAsync(CheckPendingRecovery); await SafeAsync(OfferWizard, false);
+                await CheckForUpdatesAtStart();
             };
             FormClosing += (s, e) =>
             {
+                // Closing for an update: the person agreed to it and was asked about unsaved changes before the download.
+                if (_exitForUpdate) { _timer.Stop(); StopWatchers(); return; }
                 if (_busyDepth > 0 && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Status("Wait until the running operation has finished"); return; }
                 if (!_clientOnly && !Program.Unattended && e.CloseReason == CloseReason.UserClosing)
                 {
@@ -4274,6 +4277,8 @@ namespace OpenSSHServerPNManager
             buttons.Controls.Add(Btn("Open manager log", (s, e) => Proc.OpenExternal("notepad.exe", "\"" + Log.Path + "\""), 150));
             buttons.Controls.Add(Btn("Copy details", (s, e) => Safe(() => { Clipboard.SetText(string.Join(Environment.NewLine, details.Select(label => label.Text)) + Environment.NewLine); Status("Details copied: paste them into a support request"); }), 130));
             _tips.SetToolTip(buttons.Controls[1], "Copies the version, paths and system above, for a problem report.");
+            buttons.Controls.Add(Btn("Check for updates", async (s, e) => await SafeAsync(CheckForUpdatesNow), 150));
+            _tips.SetToolTip(buttons.Controls[2], "Looks for a newer release on GitHub and asks before downloading anything. Installed with the package: the package of this architecture. Otherwise: this program file.");
             flow.Controls.Add(buttons);
 
             // Preferences of this account (HKCU\Software\OpenSSH Server PN Manager).
@@ -4293,6 +4298,7 @@ namespace OpenSSHServerPNManager
                 c.CheckedChanged += (s, e) => set(c.Checked);
                 flow.Controls.Add(c); return c;
             };
+            pref("Check for updates when the manager opens (at most once a day) and ask before installing one", Prefs.CheckForUpdates, v => Prefs.CheckForUpdates = v);
             if (!_clientOnly)
             {
             pref("Show the changes to sshd_config before every save", Prefs.PreviewChanges, v => Prefs.PreviewChanges = v);
