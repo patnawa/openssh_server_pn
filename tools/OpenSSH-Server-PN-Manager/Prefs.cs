@@ -86,6 +86,12 @@ namespace OpenSSHServerPNManager
         /// <summary>Notify when this many failed logins arrive within FailedLoginMinutes (0 = never).</summary>
         public static int FailedLoginThreshold { get { return Int("FailedLoginThreshold", 10, 0, 100000); } set { Write("FailedLoginThreshold", value); } }
         public static int FailedLoginMinutes { get { return Int("FailedLoginMinutes", 5, 1, 1440); } set { Write("FailedLoginMinutes", value); } }
+        /// <summary>Look for a newer release when the window opens (at most once a day) and ask before installing it.</summary>
+        public static bool CheckForUpdates { get { return Bool("CheckForUpdates", true); } set { Write("CheckForUpdates", value); } }
+        /// <summary>When the last automatic update check ran (UTC, round-trip format).</summary>
+        public static string LastUpdateCheck { get { return Str("LastUpdateCheck", ""); } set { Write("LastUpdateCheck", value); } }
+        /// <summary>A version the person chose to skip: not offered again by the automatic check (the About button still shows it).</summary>
+        public static string SkippedUpdate { get { return Str("SkippedUpdate", ""); } set { Write("SkippedUpdate", value); } }
         /// <summary>The setup wizard was offered once already.</summary>
         public static bool WizardOffered { get { return Bool("WizardOffered", false); } set { Write("WizardOffered", value); } }
     }

@@ -1,28 +1,32 @@
 # OpenSSH Server PN
 
-## Downloads: 10.5.11.0 / Manager 2.3.5
+## Downloads: 10.5.12.0 / Manager 2.4.0
 
-Published **28 November 2026** as unsigned regular releases.
-**Manager 2.3.5 is Latest.**
+Published **8 December 2026** as unsigned regular releases.
+**Manager 2.4.0 is Latest.**
 
-**Manager 2.3.5:** [Download the EXE](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.3.5/OpenSSHServerPNManager.exe)
-and its **[required `.exe.config` file](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.3.5/OpenSSHServerPNManager.exe.config)**.
-Save both files in the same folder. [Manager release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.3.5)
-and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.3.5/SHA256SUMS.txt).
+**Manager 2.4.0:** [Download the EXE](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.4.0/OpenSSHServerPNManager.exe)
+and its **[required `.exe.config` file](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.4.0/OpenSSHServerPNManager.exe.config)**.
+Save both files in the same folder. [Manager release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.4.0)
+and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.4.0/SHA256SUMS.txt).
 
-**Server and client packages 10.5.11.0:** [x64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.11.0/OpenSSH-Win64-v10.5.11.0.msi),
-[x86 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.11.0/OpenSSH-Win32-v10.5.11.0.msi),
-[ARM64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.11.0/OpenSSH-ARM64-v10.5.11.0.msi).
-[Product release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.11.0)
-and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.11.0/SHA256SUMS.txt).
+**Server and client packages 10.5.12.0:** [x64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.12.0/OpenSSH-Win64-v10.5.12.0.msi),
+[x86 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.12.0/OpenSSH-Win32-v10.5.12.0.msi),
+[ARM64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.12.0/OpenSSH-ARM64-v10.5.12.0.msi).
+[Product release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.12.0)
+and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.5.12.0/SHA256SUMS.txt).
 
-**What changed:** a key made on the Manager's Key generator tab was not allowed to log in unless a
-box was ticked, so it was refused from every computer (fixed: the box is ticked by default; for a key
-made earlier, load it and choose *Allow it to log in*); LibreSSL 4.4.1; and three security fixes in
-the Manager: a local account could forge events and have any address blocked, could hold a lock that
-silently stopped the agent and configuration rollback, and `%ProgramData%\ssh` could be created with
-inherited permissions. OpenSSH stays at 10.5p1 (10.6p2 is not merged). Details in the
-[changelog](docs/CHANGELOG.md).
+**What changed:** the Manager now checks for updates when it opens (at most once a day, or with
+*About, Check for updates*) and asks before installing one; every download must match the release's
+`SHA256SUMS.txt`. Updates start from this version: 10.5.11.0 / 2.3.5 and earlier are upgraded once by
+hand. A fix: when configuration recovery could not be armed, settings saved by the wizard and most tabs
+did not take effect until sshd was restarted by hand (new keys and login rules were refused). The
+libraries are unchanged (libcbor 0.15 is not compatible with libfido2 1.17.0). OpenSSH stays at 10.5p1
+(10.6p2 is not merged). Details in the [changelog](docs/CHANGELOG.md).
+
+**Cannot connect after installing?** On Windows 10 and 11 the firewall rule covers Domain and Private
+networks only: make the network Private, or install with `FIREWALL_PROFILES=all`. After repeated failed
+logins sshd refuses that address for up to 10 minutes, also with a correct key.
 
 **Known issue:** on a multi-user machine, a standard user who creates `%ProgramData%\ssh` before
 the server is first installed can supply the `sshd_config` that sshd uses. Before a first
@@ -30,27 +34,27 @@ installation, confirm that the folder does not exist or is owned by SYSTEM/Admin
 writable by other users. The installer does not check this yet.
 
 These are **unsigned regular releases**, assembled from the exact GitHub-hosted
-build artifacts for source [0754aa6](https://github.com/patnawa/openssh_server_pn/commit/0754aa616e1eed8b1dd783dc3b73ff5488ae70ff).
+build artifacts for source [03c1243](https://github.com/patnawa/openssh_server_pn/commit/03c1243c8c6c63885873ff2765145aaae1603556).
 They have no Authenticode publisher signature or cryptographic build attestation. Compare
 download hashes with the release's `SHA256SUMS.txt`. See the
 [release policy](docs/RELEASING.md#unsigned-regular-releases).
 
-The [full product run](https://github.com/patnawa/openssh_server_pn/actions/runs/46109397192) passed
-all required gates: the Manager's **319 unit tests and 49 GUI checks** (built twice, byte-identical);
-x64/x86/ARM64 builds with 767 native unit tests each, crypto probes (including ARM64 bignum, EC, RSA
-and Ed25519 with LibreSSL 4.4.1), 139 configuration round trips and 188 installer script checks per
-architecture; and all four installation lanes (Server 2022, Server 2025, PowerShell 2.0 and Windows 11
-ARM64), each passing **368 installed self-tests**, SYSTEM process-termination recovery, client-only,
-authentication, SSH/SFTP and installer lifecycle checks. Pester: 159 passed, 0 failed, 1 skipped.
-Signing, actual reboot and GUI-click recovery, other-account UAC, manual accessibility/multiple-monitor
-acceptance and a failed or cancelled uninstall remain pending. See the [validation record and VM guide](docs/VALIDATION.md).
+The [full product run](https://github.com/patnawa/openssh_server_pn/actions/runs/47987953427) passed
+all required gates: the Manager's **328 unit tests and 49 GUI checks** (built twice, byte-identical);
+x64/x86/ARM64 builds with 767 native unit tests each, crypto probes, 139 configuration round trips and
+188 installer script checks per architecture; and all four installation lanes (Server 2022, Server 2025,
+PowerShell 2.0 and Windows 11 ARM64), each passing **377 installed self-tests**, SYSTEM
+process-termination recovery, client-only, authentication, SSH/SFTP and installer lifecycle checks.
+Pester: 159 passed, 0 failed, 1 skipped. Signing, actual reboot and GUI-click recovery, other-account
+UAC, manual accessibility/multiple-monitor acceptance, a failed or cancelled uninstall, and an update
+installed through the Manager's question remain pending. See the [validation record and VM guide](docs/VALIDATION.md).
 
 | Release file | SHA-256 |
 |---|---|
-| `OpenSSHServerPNManager.exe` (2.3.5) | `64E89000B9D83A485533D1CB5E54301AB8E020E8A4C4A2222964C0855B7C11DA` |
-| `OpenSSH-Win64-v10.5.11.0.msi` | `afa8a59fed9ed2226fb406987ae0d149c795d7e4a1c4c2c5854d9f26e67fb282` |
-| `OpenSSH-Win32-v10.5.11.0.msi` | `59b984960948f1565af14a80d10c5f5f370ceb43dfa7d95083f70f324e3df0dc` |
-| `OpenSSH-ARM64-v10.5.11.0.msi` | `9a5b9fdc557db2f38cdce99020e1809e8c8d33a291a5654fb3230502df1b9760` |
+| `OpenSSHServerPNManager.exe` (2.4.0) | `E542529E5E27B3F859591BDFC8CEA778916081DB797670D1B0FCD10A82F1302F` |
+| `OpenSSH-Win64-v10.5.12.0.msi` | `65caf2a1d6e1457e0b7b1e035cb0dbed3ead8a3baa58cd7cfc475dad5b897c66` |
+| `OpenSSH-Win32-v10.5.12.0.msi` | `0b117d6556fed1fe1b149726794d43711cbd05a5506dd09b9cda9caee0c9f414` |
+| `OpenSSH-ARM64-v10.5.12.0.msi` | `68d3152baa24b74f342b2483d4df9eb265d6f66517e64dc187a4a18966714ce7` |
 
 The build of each of the three MSIs verified that it contains the tested executable above.
 
@@ -191,15 +195,15 @@ shows that a file was built by this repository's workflow. Anyone can rebuild th
 [docs/BUILDING.md](docs/BUILDING.md). Installed, the product appears as *OpenSSH Server PN* in
 *Apps & features*, and the server identifies itself as `SSH-2.0-OpenSSH_for_Windows_10.5 OpenSSH-Server-PN`.
 
-Component versions of 10.5.11.0:
+Component versions of 10.5.12.0:
 
 | Component | Version | Note |
 |---|---|---|
-| OpenSSH | 10.5p1, file version 10.5.11.0 | Three releases ahead of the Windows port's `latestw_all` branch (10.2p1). How the 10.3, 10.4 and 10.5 releases were merged is in the changelog |
+| OpenSSH | 10.5p1, file version 10.5.12.0 | Three releases ahead of the Windows port's `latestw_all` branch (10.2p1). How the 10.3, 10.4 and 10.5 releases were merged is in the changelog |
 | LibreSSL | 4.4.1 (2026-11-11) | The official 10.0.0.0 Windows package shipped 4.2.0, without AES-NI. x64: with the CPU detection for Visual Studio builds, so AES-NI and PCLMULQDQ are used. ARM64: with LibreSSL's own workaround (since 4.3.3) for the compiler defect ([libressl/portable#1403](https://github.com/libressl/portable/issues/1403)) |
 | libfido2 | 1.17.0 (2026-04-15) | Includes YSA-2026-01 (restricted `webauthn.dll` search path) |
 | libcbor, zlib | 0.14.1, 1.4 | Both security releases (libcbor GHSA-frh9-3gqx-pqg2 and GHSA-pj89-8hch-p7vp; zlib CVE-2026-85091 and others) |
-| Installer | WiX 3.14 | Removes whatever is installed first, installs OpenSSH Server PN Manager 2.3.5; see below |
+| Installer | WiX 3.14 | Removes whatever is installed first, installs OpenSSH Server PN Manager 2.4.0; see below |
 
 Highlights of OpenSSH 10.3 to 10.5 on the server side: a GSSAPI pre-authentication
 denial-of-service fix, complete `PubkeyAcceptedAlgorithms` enforcement for ECDSA keys, the
