@@ -85,9 +85,30 @@ Manager; copied into the install folder of an installed 10.5.11.0 it recognised 
 executable's hash is the published 2.3.5 hash). Not tested: the question and the installation of a
 package through Windows Installer, which need a newer published release. Elevated, against the installed
 10.5.11.0 server: `--check` OK, `--selftest` 377 passed, `--keytest` and `--authtest` passed. Built twice
-byte-identically, SHA-256 `E542529E5E27B3F859591BDFC8CEA778916081DB797670D1B0FCD10A82F1302F`. The 2.3.6
-state of this branch (the restart fix alone) passed its full CI run. Pending in CI for 2.4.0: the build
-twice, native builds and tests, installation lanes.
+byte-identically, SHA-256 `E542529E5E27B3F859591BDFC8CEA778916081DB797670D1B0FCD10A82F1302F`.
+
+[GitHub Actions run 47987953427](https://github.com/patnawa/openssh_server_pn/actions/runs/47987953427)
+(source `03c1243`; merge commit `fdee712` with the identical tree) passed every required job: the Manager
+built twice byte-identically in CI with the same hash, 328 unit tests, 49 GUI checks, 13 installer-fixture
+checks; x64, x86 and ARM64 with 767 native unit tests each, crypto probes, 139 configuration round trips
+and 188 installer script checks; four installation lanes (Server 2022, Server 2025, Server 2022 with
+PowerShell 2.0, Windows 11 ARM64) each with 377 installed self-tests, `--keytest`, `--authtest`, SSH/SFTP,
+recovery and upgrade/repair/rollback/downgrade/session/uninstall checks. Pester: 159 passed, 0 failed,
+1 skipped. Published as `release-v10.5.12.0` and `release-manager-v2.4.0` (Manager Latest); all 19 assets
+matched the staging files from the drafts and again from the public URLs. After publication, the update
+check of 2.4.0 in the install folder of 10.5.11.0 offered the x64 package 10.5.12.0, and a build reporting
+2.3.0 was offered and downloaded Manager 2.4.0 with matching hashes.
+
+| File | SHA-256 |
+|---|---|
+| `OpenSSHServerPNManager.exe` (2.4.0) | `e542529e5e27b3f859591bdfc8cea778916081db797670d1b0fcd10a82f1302f` |
+| `OpenSSHServerPNManager.exe.config` | `38607418bb4655c3c736572f52da1f35d926ccbf91ad1102f0dcda164e798451` |
+| `OpenSSH-Win64-v10.5.12.0.msi` | `65caf2a1d6e1457e0b7b1e035cb0dbed3ead8a3baa58cd7cfc475dad5b897c66` |
+| `OpenSSH-Win32-v10.5.12.0.msi` | `0b117d6556fed1fe1b149726794d43711cbd05a5506dd09b9cda9caee0c9f414` |
+| `OpenSSH-ARM64-v10.5.12.0.msi` | `68d3152baa24b74f342b2483d4df9eb265d6f66517e64dc187a4a18966714ce7` |
+
+Product codes: Win64 `{09374481-B89F-49E1-85B2-6E2A7BC6C383}`, Win32 `{989D9F13-245B-4501-83F8-3B5A6B9E7F5F}`,
+ARM64 `{126085B0-5CE9-4307-8800-CD623F677EBA}`.
 
 ## 10.5.11.0 / Manager 2.3.5 (2026-11-28)
 
