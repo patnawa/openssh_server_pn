@@ -8,7 +8,7 @@ assignees: ''
 
 <!--
 Report OpenSSH behaviour here too (authentication, sftp, terminal, forwarding, ...): these packages run
-OpenSSH 10.5p1 with this project's changes, which Microsoft's Win32-OpenSSH project does not ship and
+OpenSSH 10.6p2 with this project's changes, which Microsoft's Win32-OpenSSH project does not ship and
 cannot reproduce. If the official Microsoft package behaves the same way, say so below; the fix may
 then belong upstream as well, and we will forward it.
 
