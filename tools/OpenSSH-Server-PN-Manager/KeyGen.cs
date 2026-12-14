@@ -27,7 +27,10 @@ namespace OpenSSHServerPNManager
     // ------------------------------------------------------------------------------------------
     internal sealed class KeyTypeChoice
     {
-        public string Label; public string Type; public int Bits; public string FileName; public string PublicType; public bool Experimental;
+        public string Label; public string Type; public int Bits; public string FileName; public bool Experimental;
+        private string _publicType;
+        /// <summary>The key type name in the public key. ML-DSA: the name the installed OpenSSH writes (KeyGen.MldsaName), which changed with OpenSSH 10.6.</summary>
+        public string PublicType { get { return Type == KeyGen.MldsaKeygenType ? KeyGen.MldsaName() : _publicType; } set { _publicType = value; } }
         public override string ToString() { return Label; }
     }
 
@@ -65,8 +68,41 @@ namespace OpenSSHServerPNManager
             new KeyTypeChoice { Label = "ECDSA P-521", Type = "ecdsa", Bits = 521, FileName = "id_ecdsa", PublicType = "ecdsa-sha2-nistp521" },
             new KeyTypeChoice { Label = "RSA 3072", Type = "rsa", Bits = 3072, FileName = "id_rsa", PublicType = "ssh-rsa" },
             new KeyTypeChoice { Label = "RSA 4096", Type = "rsa", Bits = 4096, FileName = "id_rsa", PublicType = "ssh-rsa" },
-            new KeyTypeChoice { Label = "ML-DSA-44 + Ed25519, post-quantum, experimental (OpenSSH 10.5 or later, enabled on server and client)", Type = "mldsa44-ed25519", FileName = "id_mldsa44_ed25519", PublicType = "ssh-mldsa44-ed25519@openssh.com", Experimental = true },
+            // Experimental: not offered by the setup wizard (clients need OpenSSH 10.6 or later), and the server is asked whether it accepts the key type.
+            new KeyTypeChoice { Label = "ML-DSA-44 + Ed25519, post-quantum (OpenSSH 10.6 or later on server and client)", Type = MldsaKeygenType, FileName = "id_mldsa44_ed25519", Experimental = true },
         };
+
+        /// <summary>The ssh-keygen -t name of ML-DSA-44 + Ed25519.</summary>
+        public const string MldsaKeygenType = "mldsa44-ed25519";
+        /// <summary>ML-DSA-44 + Ed25519 as OpenSSH 10.6 and later name it; sshd and ssh accept it by default.</summary>
+        public const string MldsaType = "ssh-mldsa44-ed25519";
+        /// <summary>The experimental name of OpenSSH 10.5, which accepted it only when listed. OpenSSH 10.6 and later do not read keys of this kind.</summary>
+        public const string MldsaExperimentalType = "ssh-mldsa44-ed25519@openssh.com";
+
+        private static readonly object MldsaLock = new object();
+        private static string _mldsaFor, _mldsaName;
+
+        /// <summary>The name the installed ssh has for ML-DSA keys ("ssh -Q key"); asked once per ssh.exe.</summary>
+        public static string MldsaName()
+        {
+            var exe = Ssh.Exe("ssh.exe"); var stamp = exe;
+            try { stamp = exe + "|" + File.GetLastWriteTimeUtc(exe).Ticks; } catch { }
+            lock (MldsaLock)
+            {
+                if (_mldsaFor == stamp) return _mldsaName;
+                var name = MldsaType;
+                try { name = MldsaNameFrom(Proc.Run(exe, "-Q key", 15000).StdOut); } catch { }
+                _mldsaFor = stamp; _mldsaName = name;
+                return name;
+            }
+        }
+
+        /// <summary>Chooses the ML-DSA name from "ssh -Q key" output: the experimental one only when it is listed and the current one is not.</summary>
+        public static string MldsaNameFrom(string keyList)
+        {
+            var names = (keyList ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim()).ToList();
+            return !names.Contains(MldsaType) && names.Contains(MldsaExperimentalType) ? MldsaExperimentalType : MldsaType;
+        }
 
         public static string SshDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh"); } }
         public static string DefaultPath(KeyTypeChoice t) { return Path.Combine(SshDir, t.FileName); }
@@ -721,8 +757,8 @@ namespace OpenSSHServerPNManager
         }
 
         /// <summary>
-        /// True when sshd accepts this public key algorithm for the current account. Experimental algorithms such as
-        /// ssh-mldsa44-ed25519@openssh.com are compiled in but not in the default PubkeyAcceptedAlgorithms.
+        /// True when sshd accepts this public key algorithm for the current account. OpenSSH 10.5 compiled its experimental
+        /// ssh-mldsa44-ed25519@openssh.com in but left it out of the default PubkeyAcceptedAlgorithms; an explicit list can leave any type out.
         /// </summary>
         public static bool ServerAccepts(string algorithm)
         {
@@ -778,10 +814,11 @@ namespace OpenSSHServerPNManager
             try
             {
                 Ssh.WriteKnownHosts(kh, "localhost", port);
-                // The client, too, leaves the experimental ML-DSA algorithm out by default; adding it only lets the one key
-                // given with -i be offered, it changes nothing for the other key types.
+                // The client of OpenSSH 10.5, too, leaves its experimental ML-DSA algorithm out by default; adding it only lets
+                // the one key given with -i be offered, it changes nothing for the other key types. OpenSSH 10.6 and later
+                // accept ML-DSA by default and refuse the old name ("Bad key types"), so it is given to a 10.5 client only.
                 var args = "-F none -T -i " + Proc.Quote(privatePath) +
-                    " -o PubkeyAcceptedAlgorithms=+ssh-mldsa44-ed25519@openssh.com" +
+                    (MldsaName() == MldsaExperimentalType ? " -o PubkeyAcceptedAlgorithms=+" + MldsaExperimentalType : "") +
                     " -o IdentitiesOnly=yes -o IdentityAgent=none -o PreferredAuthentications=publickey -o PasswordAuthentication=no" +
                     " -o KbdInteractiveAuthentication=no -o StrictHostKeyChecking=yes -o UserKnownHostsFile=" + Proc.Quote(kh) +
                     " -o GlobalKnownHostsFile=" + Proc.Quote(kh) + " -o ConnectTimeout=15 -o BatchMode=" + (string.IsNullOrEmpty(passphrase) ? "yes" : "no") +
@@ -821,7 +858,7 @@ namespace OpenSSHServerPNManager
                 {
                     if (t.Experimental && !ServerAccepts(t.PublicType))
                     {
-                        sb.AppendLine("SKIP  " + t.Label.Split(new[] { ',', '(' })[0].Trim() + ": experimental, not enabled on this server (PubkeyAcceptedAlgorithms +" + t.PublicType + ")");
+                        sb.AppendLine("SKIP  " + t.Label.Split(new[] { ',', '(' })[0].Trim() + ": not accepted by this server (PubkeyAcceptedAlgorithms +" + t.PublicType + ")");
                         continue;
                     }
                     foreach (bool withPass in new[] { true, false })

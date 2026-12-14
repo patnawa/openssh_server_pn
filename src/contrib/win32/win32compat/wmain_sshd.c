@@ -101,6 +101,42 @@ static VOID WINAPI service_handler(DWORD dwControl)
 	ReportSvcStatus(service_status.dwCurrentState, NO_ERROR, 0);
 }
 
+/*
+ * OpenSSH 10.5 wrote ML-DSA keys under the experimental name
+ * "ssh-mldsa44-ed25519@openssh.com", and "ssh-keygen -A" of OpenSSH Server PN
+ * 10.5.x created such a host key. 10.6 renamed the algorithm and cannot read
+ * those files. Move a host key pair of the old kind aside (it stays in the
+ * folder, with its permissions, as *.experimental), so that "ssh-keygen -A"
+ * creates one this version reads. Only the default host key file is looked at.
+ */
+#define SSH_MLDSA_EXPERIMENTAL_NAME "ssh-mldsa44-ed25519@openssh.com "
+static void
+retire_experimental_mldsa_host_key()
+{
+	wchar_t key[PATH_MAX], pub[PATH_MAX], key_old[PATH_MAX], pub_old[PATH_MAX];
+	char head[sizeof(SSH_MLDSA_EXPERIMENTAL_NAME)] = { 0, };
+	DWORD n = 0;
+	HANDLE h;
+
+	if (swprintf_s(key, _countof(key), L"%s\\ssh\\ssh_host_mldsa44_ed25519_key", __wprogdata) < 0 ||
+	    swprintf_s(pub, _countof(pub), L"%s.pub", key) < 0 ||
+	    swprintf_s(key_old, _countof(key_old), L"%s.experimental", key) < 0 ||
+	    swprintf_s(pub_old, _countof(pub_old), L"%s.pub.experimental", key) < 0)
+		return;
+	h = CreateFileW(pub, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if (h == INVALID_HANDLE_VALUE)
+		return;
+	if (!ReadFile(h, head, sizeof(head) - 1, &n, NULL))
+		n = 0;
+	CloseHandle(h);
+	if (n != sizeof(head) - 1 || memcmp(head, SSH_MLDSA_EXPERIMENTAL_NAME, sizeof(head) - 1) != 0)
+		return;
+	/* the private key first: without it "ssh-keygen -A" writes a new pair */
+	if (MoveFileExW(key, key_old, MOVEFILE_REPLACE_EXISTING) == 0 && GetLastError() != ERROR_FILE_NOT_FOUND)
+		return;
+	MoveFileExW(pub, pub_old, MOVEFILE_REPLACE_EXISTING);
+}
+
 #define SSH_HOSTKEY_GEN_CMDLINE L"ssh-keygen -A"
 static void
 generate_host_keys()
@@ -110,6 +146,7 @@ generate_host_keys()
 	wchar_t cmdline[PATH_MAX];
 
 	if (am_system()) {
+		retire_experimental_mldsa_host_key();
 		/* create host keys if they dont already exist */
 		ZeroMemory(&si, sizeof(si));
 		si.cb = sizeof(STARTUPINFOW);

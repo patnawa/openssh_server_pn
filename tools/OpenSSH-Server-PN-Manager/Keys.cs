@@ -43,7 +43,8 @@ namespace OpenSSHServerPNManager
         }
 
         // Key type names: ssh-rsa, ssh-ed25519, ssh-dss, ecdsa-sha2-nistp*, the sk- (FIDO) and webauthn- variants, certificates
-        // (-cert-v01@openssh.com) and the post-quantum ssh-mldsa44-ed25519@openssh.com introduced with OpenSSH 10.5. sshd also
+        // (-cert-v01@openssh.com) and the post-quantum ssh-mldsa44-ed25519 (certificate: ssh-mldsa44-ed25519-cert) of OpenSSH 10.6,
+        // which OpenSSH 10.5 wrote under the experimental name ssh-mldsa44-ed25519@openssh.com. sshd also
         // takes an RSA key under its signature names rsa-sha2-256 and rsa-sha2-512 (and their certificate forms).
         private const string TypePattern = @"(?:webauthn-)?(?:sk-)?(?:ssh-[a-z0-9-]+?|ecdsa-sha2-nistp\d+|rsa-sha2-(?:256|512))(?:-cert-v01)?(?:@openssh\.com)?";
         // The key material is the word up to a space or tab: sshd's base64 decoder skips \v, \f and \r inside it.
@@ -505,8 +506,9 @@ namespace OpenSSHServerPNManager
             {
                 // A key of type ssh-rsa logs in with any of the RSA signature algorithms.
                 var algorithms = type == "ssh-rsa" ? new[] { "rsa-sha2-512", "rsa-sha2-256", "ssh-rsa" } : new[] { type };
-                // sshd's default list leaves out DSA and the experimental ML-DSA composite.
-                if (Accepted == null) return !type.StartsWith("ssh-dss", StringComparison.Ordinal) && type.IndexOf("mldsa", StringComparison.OrdinalIgnoreCase) < 0;
+                // sshd's default list leaves out DSA and the experimental ML-DSA names of OpenSSH 10.5 (10.6 and later do not
+                // know them); ML-DSA under its name since 10.6 is in the default list.
+                if (Accepted == null) return !type.StartsWith("ssh-dss", StringComparison.Ordinal) && !(type.IndexOf("mldsa", StringComparison.OrdinalIgnoreCase) >= 0 && type.EndsWith("@openssh.com", StringComparison.OrdinalIgnoreCase));
                 return algorithms.Any(Accepted.Contains);
             }
         }

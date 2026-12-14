@@ -1,8 +1,8 @@
-/* $OpenBSD: version.h,v 1.110 2026/08/10 23:27:30 djm Exp $ */
+/* $OpenBSD: version.h,v 1.111 2026/10/05 09:54:05 djm Exp $ */
 
-#define SSH_WINDOWS_VERSION "OpenSSH_for_Windows_10.5"
+#define SSH_WINDOWS_VERSION "OpenSSH_for_Windows_10.6"
 #define SSH_WINDOWS_BANNER " OpenSSH-Server-PN"
 #define SSH_VERSION	SSH_WINDOWS_VERSION SSH_WINDOWS_BANNER
 
-#define SSH_PORTABLE	"p1"
+#define SSH_PORTABLE	"p2"
 #define SSH_RELEASE	SSH_WINDOWS_VERSION SSH_PORTABLE SSH_WINDOWS_BANNER
