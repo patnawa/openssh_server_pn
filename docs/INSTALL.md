@@ -205,8 +205,15 @@ The quickest way is the **Key generator** tab of OpenSSH Server PN Manager. It c
 Ed25519, ECDSA, RSA or ML-DSA key pair in `%UserProfile%\.ssh`, protected by a passphrase, with
 the permissions ssh requires. It can add the public key to the file `sshd` reads for your account
 and log in with it to prove it works. Give other servers the `.pub` file, never the private key.
-ML-DSA-44+Ed25519 is experimental in OpenSSH 10.5: the server and the client must both list it
-in `PubkeyAcceptedAlgorithms`. The generator offers to enable it on this server.
+ML-DSA-44+Ed25519 (`ssh-mldsa44-ed25519`) is accepted by default from OpenSSH 10.6 on, which
+product 10.6.0.0 and later contain; the client needs OpenSSH 10.6 or later too. In OpenSSH 10.5
+(products 10.5.x) it was experimental under the name `ssh-mldsa44-ed25519@openssh.com`: server
+and client both had to list it in `PubkeyAcceptedAlgorithms`, and the generator offered to enable
+it on the server. OpenSSH 10.6 does not read keys of that kind: after an upgrade from 10.5.x,
+generate ML-DSA keys again and replace their lines in `authorized_keys`. The server sets its own
+old ML-DSA host key aside (`ssh_host_mldsa44_ed25519_key.experimental`) and creates a new one,
+and a `PubkeyAcceptedAlgorithms +ssh-mldsa44-ed25519@openssh.com` line left in `sshd_config` or
+an ssh `config` file is read as a name that matches nothing.
 
 The same tab loads a key you already have (OpenSSH, PuTTY `.ppk` or PEM), changes or removes its
 passphrase, and exports it: as a `.ppk` file for PuTTY, WinSCP and FileZilla on the computer you

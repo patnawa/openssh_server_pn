@@ -27,6 +27,101 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
+## 10.6.0.0 / Manager 2.5.0 (prepared 2026-12-14, not released)
+
+OpenSSH 10.6p2 merged, with what an upgrade from 10.5.x needs on Windows. The libraries are unchanged.
+Not built or tested by CI yet and not published: the verification below is one workstation's.
+
+**OpenSSH 10.5p1 → 10.6p2** (upstream tag `V_10_6_P2`, commit `d449e66`; three-way merge against
+`V_10_5_P1`, [BUILDING.md](BUILDING.md), section 2). 136 files changed, all of them upstream's; six
+conflicts, each in a place the Windows port changes:
+
+| File | Resolution |
+|---|---|
+| `servconf.c` | The port's `#endif` for the `sshd-auth` path kept, upstream's defaults for `PubkeyAuthOptions` and `AgentSocketPath` after it |
+| `ssh-add.c` | `-P` added to the Windows option string as well |
+| `ssh-ed25519-sk.c` | Upstream's `crypto_sign_ed25519_verify_detached`; the port's buffer handling for the call it replaces dropped |
+| `sshconnect2.c` | Upstream's `fatal_f` and `sshkey_fromb_allowlist`, with the port's telemetry calls around them |
+| `sshd-session.c` | Upstream removed the unused `on`; the port's declaration without `devnull` kept |
+| `version.h` | `OpenSSH_for_Windows_10.6`, `p2`, the banner `OpenSSH-Server-PN` kept; `version.rc` 10.6.0.0 |
+
+No new source file is compiled on Windows (`port-linux-selinux.c` is Linux only) and `config.h.vs`
+needs no new definition.
+
+**What 10.6 brings** ([release notes](https://www.openssh.com/txt/release-10.6)). Security: sftp
+validates the paths a server returns in a recursive copy; `restrict` in `authorized_keys` now covers
+tunnel forwarding; options documented to take `none` (among them `AuthorizedPrincipalsFile`) no longer
+take it for a file name inside `Match`; compressed packets cannot inflate past the packet limit; the
+compression dictionary is disabled against the plaintext recovery of arXiv 2609.07709, so `Compression`
+compresses less. New: `ssh-mldsa44-ed25519` is a regular key type; `WarnWeakCrypto` in `sshd_config`
+(on by default) logs a client that negotiates a key exchange that is not post-quantum;
+`AgentSocketPath`; `PubkeyAuthOptions max-pk-ok`; `TCPKeepAlive all`; `sftp` `mkdir -p` and
+`lmkdir -p`; `ssh-add -P`; `ssh-keygen -em hexdump`. 10.6p2 changes 16 files of 10.6p1, among them
+`auth-passwd.c`, `channels.c`, `misc.c` and the default algorithm list.
+
+**Post-quantum key exchange.** Unchanged from 10.5 and complete for what OpenSSH implements:
+`mlkem768x25519-sha256` (first in the default list of server and client), `sntrup761x25519-sha512`
+with its `@openssh.com` name, and `mlkem768nistp256-sha256`, which is compiled in and, as upstream, not
+in the default list (`KexAlgorithms +mlkem768nistp256-sha256`). Upstream `master` of 2026-12-14 has no
+further one (no ML-KEM-1024 hybrid). New with 10.6 is the server's warning for the others.
+
+**ML-DSA was renamed, and 10.6 does not read the 10.5 kind.** OpenSSH 10.5 had it as the experimental
+`ssh-mldsa44-ed25519@openssh.com`, which this project enabled; 10.6 calls it `ssh-mldsa44-ed25519`,
+accepts it by default and refuses the old name and the old key files. Checked with a key made by the
+installed 10.5.12.0: `ssh-keygen -l` "is not a key file", `sshd -t` "Unable to load host key ...
+unknown or unsupported key type", and `PubkeyAcceptedAlgorithms +ssh-mldsa44-ed25519@openssh.com` ends
+`sshd` and `ssh` with "Bad key types". Every 10.5.x server has such a host key (`ssh-keygen -A` made
+it), and the Manager wrote that `sshd_config` line when asked to enable the key type. So:
+
+- `sshkey.c`: the two old names are taken for names that match nothing in `PubkeyAcceptedAlgorithms`,
+  `HostKeyAlgorithms` and the other key-type lists of `sshd_config` and `ssh_config`. A file that has
+  them loads; any other unknown name is refused as before.
+- `wmain_sshd.c`: before `ssh-keygen -A`, the service moves a default ML-DSA host key of the old kind to
+  `ssh_host_mldsa44_ed25519_key.experimental` (and `.pub.experimental`), so that a new one is created.
+  OpenSSH 10.5 did not offer that host key unless `HostKeyAlgorithms` listed it.
+- User keys of the old kind cannot be converted: generate them again and replace their
+  `authorized_keys` lines ([INSTALL.md](INSTALL.md#public-key-authentication)).
+
+**Windows adjustments to new upstream code.**
+
+- `readconf.c`: 10.6 refuses `\` and `$` in a user name given on the command line. `\` is allowed
+  again on Windows, where it separates domain and account (`ssh DOMAIN\user@host`, also with `-l` and
+  `-J`) and is no escape character; `$` stays refused.
+- `misc.c` `mkdir_path` (new; `sftp` `lmkdir -p` and the agent socket folder): a path with a drive or
+  UNC prefix or backslashes was taken for a relative one and created below the working directory.
+- `misc-agent.c`, `servconf.c`: `AgentSocketPath` accepts Windows absolute paths. (Agent forwarding
+  into a session of this server is unsupported as before: the port has no Unix-domain listeners.)
+
+**Manager 2.5.0.** Required with 10.6: Manager 2.4.0 passes the old ML-DSA name to `ssh` in every
+*Test login with this key* and in `--keytest`, which OpenSSH 10.6 refuses, so each test login failed.
+The Manager now asks the installed `ssh` which ML-DSA name it has (`ssh -Q key`) and follows it for
+the generator, the acceptance check and the test login, so it works with a 10.5.x and a 10.6 server.
+With 10.6, ML-DSA keys need no `PubkeyAcceptedAlgorithms` change and `--keytest` includes them; a key
+of the old kind is named as such and reported as unable to log in. The setup wizard still offers only
+the key types every client reads.
+
+**Libraries.** Checked against upstream on 2026-12-14: LibreSSL 4.4.1, libfido2 1.17.0 and zlib 1.4
+are the latest releases; libcbor stays at 0.14.1 until a libfido2 release accepts 0.15's empty
+containers ([BUILDING.md](BUILDING.md), section 6).
+
+**Verification** (Windows 11 Pro x64, Visual Studio 2022 Build Tools 14.44, SDK 10.0.26100, vcpkg at
+the pinned baseline; not elevated). x64, x86 and ARM64 build with 0 errors and the warnings of 10.5;
+a build with C4013 enabled shows no undeclared function among those 10.6 adds. Native unit tests, x64
+and x86: 686 passed in seven binaries; `unittest-win32compat` stops at its symbolic-link test, which
+needs administrator rights. Crypto probes x64 and x86 passed; 139 `AuthorizedKeysFile` round trips
+passed; the upstream inventory check passed. Loopback, built `sshd -d` and `ssh` on x64: login with each
+of `mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `mlkem768nistp256-sha256` and
+`curve25519-sha256` (the server logged its warning for the last only), with an ML-DSA user key, and
+with the ML-DSA host key; `sftp` `mkdir -p`, `lmkdir -p` with drive, backslash and relative paths, and
+an upload and download with equal hashes. The host-key step was compiled on its own and run on an
+old-kind pair, a new-kind pair and no key. Manager 2.5.0 with the pinned toolchain: built twice
+byte-identically, 329 unit tests (one new) and 49 GUI checks passed.
+
+Not tested: ARM64 binaries (built only); anything installed, so the MSI, the service's host-key step
+as SYSTEM during a real upgrade from 10.5.x, `--selftest`, `--keytest`, `--authtest` and the
+installation lanes; Pester and the bash regression suite. The CI run of this branch covers most of
+these, but its upgrade lane starts from a package of the same source, not from 10.5.x.
+
 ## 10.5.12.0 / Manager 2.4.0 (2026-12-08)
 
 Updates from within the Manager, and a fix for settings that were saved but not put into effect.

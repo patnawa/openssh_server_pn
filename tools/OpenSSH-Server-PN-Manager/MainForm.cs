@@ -3070,7 +3070,7 @@ namespace OpenSSHServerPNManager
             var adminBox = new GroupBox { Text = "Administrators: %ProgramData%\\ssh\\administrators_authorized_keys (members of the Administrators group)", Dock = DockStyle.Fill, Padding = new Padding(6) };
             var adminRoot = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
             adminRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); adminRoot.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _lvAdminKeys = Lv("Type|230", "Comment|200", "SHA256 fingerprint|420", "Options|150"); _lvAdminKeys.AccessibleName = "Authorized keys of administrators"; // Type fits ssh-mldsa44-ed25519@openssh.com and sk- types
+            _lvAdminKeys = Lv("Type|230", "Comment|200", "SHA256 fingerprint|420", "Options|150"); _lvAdminKeys.AccessibleName = "Authorized keys of administrators"; // Type fits ssh-mldsa44-ed25519, its experimental name of OpenSSH 10.5 (@openssh.com) and sk- types
             _lvAdminKeys.KeyDown += async (s, e) => { if (e.KeyCode == System.Windows.Forms.Keys.Delete) { e.Handled = true; await SafeAsync(async () => await RemoveKey(true)); } };
             adminRoot.Controls.Add(_lvAdminKeys, 0, 0);
             var abar = Flow();
@@ -3400,7 +3400,9 @@ namespace OpenSSHServerPNManager
             var text = (already ? "The key was already allowed to log in as " : "The key may now log in as ") + KeyGen.LoginName() + ": it is in " + where + ". \"Test login with this key\" tries it.";
             var type = KeyGen.Types.FirstOrDefault(t => t.Experimental && t.PublicType == key.Type);
             if (type != null && !await EnsureServerAccepts(type)) text += "\nThis server does not accept " + type.PublicType + " yet, so the key cannot log in until PubkeyAcceptedAlgorithms includes it.";
-            ShowKey(key, text, true, Green);
+            bool unreadable = key.Type == KeyGen.MldsaExperimentalType && KeyGen.MldsaName() != KeyGen.MldsaExperimentalType;
+            if (unreadable) text += "\nThis key has the experimental ML-DSA format of OpenSSH 10.5. The installed OpenSSH does not read it, so the key cannot log in here: generate a new ML-DSA key.";
+            ShowKey(key, text, unreadable ? (bool?)null : true, unreadable ? Orange : Green);
             Status(already ? "Key already allowed to log in" : "Key allowed to log in: " + where);
         }
 
@@ -3493,7 +3495,9 @@ namespace OpenSSHServerPNManager
             else if (problem != null)
                 text += "\nThe key could NOT be allowed to log in to this server: " + problem + "\n\"Allow it to log in\" tries again; until then this server refuses the key.";
             if (type.Experimental)
-                text += "\nExperimental key type: clients need OpenSSH 10.5 or later and the line \"PubkeyAcceptedAlgorithms +" + type.PublicType + "\" in their ssh config.";
+                text += type.PublicType == KeyGen.MldsaExperimentalType
+                    ? "\nExperimental key type of OpenSSH 10.5: clients need OpenSSH 10.5 and the line \"PubkeyAcceptedAlgorithms +" + type.PublicType + "\" in their ssh config. OpenSSH 10.6 and later do not read keys of this kind."
+                    : "\nPost-quantum key type: clients need OpenSSH 10.6 or later.";
             bool? allowed = authorize ? (bool?)null : await BgAsync("Checking whether the key may log in here...", () => AuthorizedState(res.PublicKey));
             if (allowed == false)
                 text += "\nThis server does not accept the key yet: it is on no list of keys that may log in. Copying the private key to another computer is not enough; \"Allow it to log in\" adds the key here.";
@@ -3505,7 +3509,7 @@ namespace OpenSSHServerPNManager
         }
 
         /// <summary>
-        /// For an experimental key type: asks before adding it to PubkeyAcceptedAlgorithms (validated save with backup,
+        /// For a key type the server may leave out (ML-DSA): asks before adding it to PubkeyAcceptedAlgorithms (validated save with backup,
         /// restart with automatic rollback). Returns true when the server accepts the algorithm afterwards.
         /// </summary>
         private async Task<bool> EnsureServerAccepts(KeyTypeChoice t)
@@ -3517,12 +3521,12 @@ namespace OpenSSHServerPNManager
                 MessageBox.Show(this, "PubkeyAcceptedAlgorithms in sshd_config removes algorithms (\"-...\"), so " + t.PublicType + " cannot be added automatically. Edit it on the sshd_config tab.", Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return false;
             }
-            if (MessageBox.Show(this, t.PublicType + " is an experimental key type that sshd does not accept by default.\n\nEnable it on this server? This sets\n    PubkeyAcceptedAlgorithms " + value +
+            if (MessageBox.Show(this, t.PublicType + " is a key type that this server does not accept (PubkeyAcceptedAlgorithms).\n\nEnable it on this server? This sets\n    PubkeyAcceptedAlgorithms " + value +
                 "\nin sshd_config (checked with sshd -t, previous file kept as a backup) and restarts sshd. Connected sessions stay connected.",
                 Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
             var cand = _cfg.Copy();
             cand.Set("PubkeyAcceptedAlgorithms", value);
-            var backup = await SaveConfig(cand, "Accept the experimental key type " + t.PublicType + ".", "Save and restart");
+            var backup = await SaveConfig(cand, "Accept the key type " + t.PublicType + ".", "Save and restart");
             await UseConfig(cand);
             await RestartWithRollback(backup);
             return await BgAsync("Checking accepted key algorithms...", () => KeyGen.ServerAccepts(t.PublicType));
