@@ -27,10 +27,9 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
-## 10.6.0.0 / Manager 2.5.0 (prepared 2026-12-14, not released)
+## 10.6.0.0 / Manager 2.5.0 (2026-12-14)
 
 OpenSSH 10.6p2 merged, with what an upgrade from 10.5.x needs on Windows. The libraries are unchanged.
-Not built or tested by CI yet and not published: the verification below is one workstation's.
 
 **OpenSSH 10.5p1 → 10.6p2** (upstream tag `V_10_6_P2`, commit `d449e66`; three-way merge against
 `V_10_5_P1`, [BUILDING.md](BUILDING.md), section 2). 136 files changed, all of them upstream's; six
@@ -104,7 +103,7 @@ the key types every client reads.
 are the latest releases; libcbor stays at 0.14.1 until a libfido2 release accepts 0.15's empty
 containers ([BUILDING.md](BUILDING.md), section 6).
 
-**Verification** (Windows 11 Pro x64, Visual Studio 2022 Build Tools 14.44, SDK 10.0.26100, vcpkg at
+**Verification before the push** (Windows 11 Pro x64, Visual Studio 2022 Build Tools 14.44, SDK 10.0.26100, vcpkg at
 the pinned baseline; not elevated). x64, x86 and ARM64 build with 0 errors and the warnings of 10.5;
 a build with C4013 enabled shows no undeclared function among those 10.6 adds. Native unit tests, x64
 and x86: 686 passed in seven binaries; `unittest-win32compat` stops at its symbolic-link test, which
@@ -117,10 +116,37 @@ an upload and download with equal hashes. The host-key step was compiled on its 
 old-kind pair, a new-kind pair and no key. Manager 2.5.0 with the pinned toolchain: built twice
 byte-identically, 329 unit tests (one new) and 49 GUI checks passed.
 
-Not tested: ARM64 binaries (built only); anything installed, so the MSI, the service's host-key step
-as SYSTEM during a real upgrade from 10.5.x, `--selftest`, `--keytest`, `--authtest` and the
-installation lanes; Pester and the bash regression suite. The CI run of this branch covers most of
-these, but its upgrade lane starts from a package of the same source, not from 10.5.x.
+Without elevation the workstation run stopped `unittest-win32compat` at its symbolic-link test and
+installed nothing; CI ran both.
+
+[GitHub Actions run 49282653871](https://github.com/patnawa/openssh_server_pn/actions/runs/49282653871)
+(source `5d82a86`; merge commit `6bf1e52` of pull request #26 with the identical tree) passed every
+required job: the Manager built twice byte-identically in CI with the hash below, 329 unit tests, 49 GUI
+checks, 13 installer-fixture checks; x64, x86 and ARM64 with 767 native unit tests each in 8 binaries (the
+count of 10.5), crypto probes, 139 configuration round trips and 188 installer script checks; four
+installation lanes (Server 2022, Server 2025, Server 2022 with PowerShell 2.0, Windows 11 ARM64) each with
+378 installed self-tests (one new: the ML-DSA name of the installed OpenSSH), `--keytest` with ML-DSA
+keys, `--authtest`, SSH/SFTP, recovery and upgrade/repair/rollback/downgrade/session/uninstall checks.
+Pester: 159 passed, 0 failed, 1 skipped. Published as `release-v10.6.0.0` and `release-manager-v2.5.0`
+(Manager Latest); all 19 assets matched the staging files from the drafts and again from the public URLs.
+After publication, `--update-check` of the Manager 2.4.0 installed with 10.5.12.0 (x64) reported
+`OpenSSH-Win64-v10.6.0.0.msi` as available.
+
+Not tested: the service's host-key step as SYSTEM in a real upgrade from an installed 10.5.x (the CI
+upgrade lane starts from a package of the same source); an update installed through the Manager's
+question; the bash regression suite; the items [RELEASING.md](RELEASING.md), section 3, leaves to a
+person.
+
+| File | SHA-256 |
+|---|---|
+| `OpenSSHServerPNManager.exe` (2.5.0) | `cabfa746fec779ef09620a405adc4e99dc91aac7ec9f782b5042296de34b8a1c` |
+| `OpenSSHServerPNManager.exe.config` | `38607418bb4655c3c736572f52da1f35d926ccbf91ad1102f0dcda164e798451` |
+| `OpenSSH-Win64-v10.6.0.0.msi` | `59cd3503d04769fa91fc2fd0808f00bab123df597a5769100af41ce832ebf0e3` |
+| `OpenSSH-Win32-v10.6.0.0.msi` | `05ada3ec018f6ab2f046617442332c52da5a55ef5877c33ec79ee7f678c81d30` |
+| `OpenSSH-ARM64-v10.6.0.0.msi` | `ef4b0aca3955dbe7ceaf159e460a9d6a084c1f98393a14b20709e470f977c4d9` |
+
+Product codes: Win64 `{A28CA4F4-FA51-4055-AD4C-CE23BBAABC8C}`, Win32 `{B6F1B719-DEBD-4A73-A680-A29D8D068BCB}`,
+ARM64 `{903163CB-C695-4E56-AC58-E4C67BF12807}`.
 
 ## 10.5.12.0 / Manager 2.4.0 (2026-12-08)
 
