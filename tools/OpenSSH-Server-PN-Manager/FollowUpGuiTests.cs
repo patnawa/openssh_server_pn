@@ -109,7 +109,9 @@ namespace OpenSSHServerPNManager
                 if (Keys.UsableCount(new[] { rsaFile }, fingerprint, Keys.KeyPolicy.From(null)) != 1) throw new Exception("a 1024-bit key was refused at the default size");
                 if (Keys.UsableCount(new[] { rsaFile }, fingerprint, Keys.KeyPolicy.From(null, 2048)) != 0) throw new Exception("a 1024-bit key counted with RequiredRSASize 2048");
                 var mldsa = Path.Combine(dir, "mldsa"); File.WriteAllText(mldsa, "ssh-mldsa44-ed25519@openssh.com " + blob + " experimental\n");
-                if (Keys.UsableCount(new[] { mldsa }, fingerprint) != 0) throw new Exception("ML-DSA counted although the default list leaves it out");
+                if (Keys.UsableCount(new[] { mldsa }, fingerprint) != 0) throw new Exception("experimental ML-DSA counted although the default list leaves it out");
+                var mldsaNew = Path.Combine(dir, "mldsa-new"); File.WriteAllText(mldsaNew, "ssh-mldsa44-ed25519 " + blob + " since 10.6\n");
+                if (Keys.UsableCount(new[] { mldsaNew }, fingerprint) != 1) throw new Exception("ML-DSA not counted although the default list of OpenSSH 10.6 has it");
                 var policy = Keys.KeyPolicy.From(new Dictionary<string, string> { { "pubkeyacceptedalgorithms", "ssh-mldsa44-ed25519@openssh.com,ssh-ed25519" } });
                 if (Keys.UsableCount(new[] { mldsa }, fingerprint, policy) != 1 || Keys.UsableCount(new[] { rsaFile }, fingerprint, policy) != 0) throw new Exception("PubkeyAcceptedAlgorithms was not followed");
                 // With the real ssh-keygen, a valid key does count (so the refusals above are not an ssh-keygen that is missing).

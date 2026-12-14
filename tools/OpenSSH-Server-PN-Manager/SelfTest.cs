@@ -199,7 +199,7 @@ namespace OpenSSHServerPNManager
                 if (Keys.LooksLikePublicKey("hello world")) throw new Exception("garbage accepted");
                 var e = Keys.Parse("from=\"10.0.0.0/8\" ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7 user@host");
                 if (e.Type != "ssh-rsa" || e.Options != "from=\"10.0.0.0/8\"" || e.Comment != "user@host") throw new Exception("parse mismatch");
-                foreach (var t in new[] { "ssh-mldsa44-ed25519@openssh.com", "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com", "ecdsa-sha2-nistp384", "ssh-ed25519-cert-v01@openssh.com", "ssh-mldsa44-ed25519-cert-v01@openssh.com" })
+                foreach (var t in new[] { "ssh-mldsa44-ed25519", "ssh-mldsa44-ed25519-cert", "ssh-mldsa44-ed25519@openssh.com", "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com", "ecdsa-sha2-nistp384", "ssh-ed25519-cert-v01@openssh.com", "ssh-mldsa44-ed25519-cert-v01@openssh.com" })
                 {
                     var line = "restrict " + t + " AAAAC3NzaC1lZDI1NTE5AAAAIGVkMjU1MTlzZWxmdGVzdGtleTAwMDAwMDAwMDAwMDAwMDA c";
                     if (!Keys.LooksLikePublicKey(line) || Keys.Parse(line).Type != t) throw new Exception("type " + t + " not recognised");
@@ -249,6 +249,18 @@ namespace OpenSSHServerPNManager
                 if (KeyGen.WithAlgorithm("ssh-ed25519,rsa-sha2-512", a) != "ssh-ed25519,rsa-sha2-512," + a) throw new Exception("explicit list");
                 if (KeyGen.WithAlgorithm("+" + a, a) != "+" + a) throw new Exception("already present");
                 if (KeyGen.WithAlgorithm("-ssh-rsa", a) != null) throw new Exception("removal list must not be extended");
+                return null;
+            });
+            test("ML-DSA name of the installed OpenSSH", () =>
+            {
+                // OpenSSH 10.6 renamed the key type: ssh -Q key of 10.5 lists only the experimental name.
+                if (KeyGen.MldsaNameFrom("ssh-ed25519\r\nssh-mldsa44-ed25519@openssh.com\r\nssh-mldsa44-ed25519-cert-v01@openssh.com\r\n") != KeyGen.MldsaExperimentalType) throw new Exception("OpenSSH 10.5 list");
+                if (KeyGen.MldsaNameFrom("ssh-ed25519\nssh-mldsa44-ed25519\nssh-mldsa44-ed25519-cert\n") != KeyGen.MldsaType) throw new Exception("OpenSSH 10.6 list");
+                if (KeyGen.MldsaNameFrom("ssh-ed25519\nssh-rsa\n") != KeyGen.MldsaType || KeyGen.MldsaNameFrom(null) != KeyGen.MldsaType || KeyGen.MldsaNameFrom("") != KeyGen.MldsaType) throw new Exception("a list without ML-DSA");
+                var choice = KeyGen.Types.Single(t => t.Type == KeyGen.MldsaKeygenType);
+                if (choice.PublicType != KeyGen.MldsaName() || !choice.Experimental) throw new Exception("the key type choice does not follow the installed OpenSSH");
+                var policy = Keys.KeyPolicy.From(null);
+                if (!policy.Accepts(KeyGen.MldsaType) || policy.Accepts(KeyGen.MldsaExperimentalType) || policy.Accepts("ssh-mldsa44-ed25519-cert-v01@openssh.com") || policy.Accepts("ssh-dss")) throw new Exception("default accepted key types");
                 return null;
             });
             test("sshd_config rejects line breaks in values", () =>
@@ -1918,7 +1930,7 @@ namespace OpenSSHServerPNManager
                 return "exit 0 in " + sw.Elapsed.TotalSeconds.ToString("0.0") + " s";
             });
             test("service ImagePath (registry)", () => { var img = Services.ImagePath("sshd"); return img == null ? "sshd service not registered" : "sshd: " + img; });
-            test("server accepts ML-DSA keys", () => KeyGen.ServerAccepts("ssh-mldsa44-ed25519@openssh.com") ? "yes" : "no (default)");
+            test("server accepts ML-DSA keys", () => KeyGen.MldsaName() + ": " + (KeyGen.ServerAccepts(KeyGen.MldsaName()) ? "yes" : "no"));
             test("restart needed (live sshd)", () => Services.ChangedSinceStart(Services.Status("sshd"), Ssh.ConfigPath) ? "sshd_config was saved after sshd started" : "sshd runs the saved sshd_config");
             test("sshd reads rule names as written (sshd -T, random names)", () =>
             {

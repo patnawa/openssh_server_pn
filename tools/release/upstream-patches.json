@@ -3,9 +3,9 @@
   "upstream": {
     "opensshPortable": {
       "repository": "https://github.com/openssh/openssh-portable",
-      "tag": "V_10_5_P1",
-      "tagObject": "f11c902f8b6026d68f980b8b14b7fd75f6f95d5f",
-      "verification": "git ls-remote refs/tags/V_10_5_P1 on 2026-10-08"
+      "tag": "V_10_6_P2",
+      "tagObject": "e9c0339ed598bd96aa814be2c776b6c3c2357ab4",
+      "verification": "git ls-remote refs/tags/V_10_6_P2 on 2026-12-14 (peeled commit d449e662b6b8b8cb20e852d8084c269af1c5e8f1)"
     },
     "windowsPort": {
       "repository": "https://github.com/PowerShell/openssh-portable",
@@ -116,11 +116,13 @@
         "src/servconf.h",
         "src/readconf.c",
         "src/version.h",
+        "src/misc.c",
+        "src/misc-agent.c",
         "src/contrib/win32/openssh/libssh.vcxproj"
       ],
-      "rationale": "Retain Windows path handling, version metadata and project inclusion across portable 10.4/10.5 merges.",
+      "rationale": "Retain Windows path handling, version metadata and project inclusion across portable 10.4/10.5/10.6 merges. 10.6: mkdir_path (sftp lmkdir -p, AgentSocketPath) and the AgentSocketPath checks accept drive and UNC paths.",
       "removeWhen": "Reconcile each adaptation against the next upstream Windows port merge.",
-      "verification": "docs/CHANGELOG.md: 10.5.0.0 conflict resolutions; native unit and interoperability gates"
+      "verification": "docs/CHANGELOG.md: 10.5.0.0 and 10.6.0.0 conflict resolutions; native unit and interoperability gates"
     }
   ],
   "validation": {

@@ -256,7 +256,7 @@ namespace OpenSSHServerPNManager
             Body.Controls.Add(Caption("A new key pair for " + me + ". The private key is saved in the file below; its public key is allowed to log in to this server as " + me + "."));
             Body.Controls.Add(Caption("Key type:"));
             _type = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = Ui.Px(Wide - 10), AccessibleName = "Key type", Margin = new Padding(12, 2, 3, 2) };
-            foreach (var t in KeyGen.Types.Where(x => !x.Experimental)) _type.Items.Add(t); // ML-DSA stays on the Key generator tab: clients need extra settings
+            foreach (var t in KeyGen.Types.Where(x => !x.Experimental)) _type.Items.Add(t); // ML-DSA stays on the Key generator tab: clients need OpenSSH 10.6 or later
             Body.Controls.Add(_type);
             Body.Controls.Add(Caption("Save the private key as:"));
             _path = new TextBox { Width = Ui.Px(430), AccessibleName = "Private key file", Margin = new Padding(12, 2, 3, 2) };

@@ -91,7 +91,8 @@ namespace OpenSSHServerPNManager
                     case "ecdsa-sha2-nistp256": return "ECDSA P-256";
                     case "ecdsa-sha2-nistp384": return "ECDSA P-384";
                     case "ecdsa-sha2-nistp521": return "ECDSA P-521";
-                    case "ssh-mldsa44-ed25519@openssh.com": return "ML-DSA-44 + Ed25519 (post-quantum, experimental)";
+                    case "ssh-mldsa44-ed25519": return "ML-DSA-44 + Ed25519 (post-quantum)";
+                    case "ssh-mldsa44-ed25519@openssh.com": return "ML-DSA-44 + Ed25519 (experimental format of OpenSSH 10.5; OpenSSH 10.6 and later do not read it)";
                     case "sk-ssh-ed25519@openssh.com": return "Ed25519 on a FIDO security key";
                     case "sk-ecdsa-sha2-nistp256@openssh.com": return "ECDSA P-256 on a FIDO security key";
                     case "ssh-dss": return "DSA (no longer supported by OpenSSH)";
