@@ -27,6 +27,35 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
+## 10.6.1.0 (2026-12-24)
+
+libcbor 0.15.2, the one library that was behind upstream. OpenSSH stays at 10.6p2, and the package
+installs the unchanged Manager 2.5.0 (no new Manager release). The product's third version field
+advances for MSI upgrades.
+
+**Libraries.** Checked against upstream on 2026-12-24. `libcrypto.dll`, the only DLL in the package, is
+LibreSSL 4.4.1 as in 10.6.0.0: still the latest release, as are libfido2 1.17.0 and zlib 1.4.
+
+- **libcbor 0.14.1 → 0.15.2.** Linked statically into `ssh-sk-helper.exe`, which handles FIDO security
+  keys (`sk-` key types); no other program contains it. 0.15 no longer allocates memory for item counts
+  an input only declares, and decodes and frees nested items without recursion. The advisories fixed since
+  0.14.1 did not affect this project: GHSA-395p-m7q2-jqh7 needs a call libfido2 does not make, and
+  GHSA-jjp4-73pq-ppx9 a build option (`CBOR_BUFFER_GROWTH` below 2) not used here.
+- **libfido2 1.17.0 with one backport.** 0.15 was held back until now because it gives empty arrays, maps
+  and strings no storage, which libfido2 1.17.0 treats as errors. libfido2 fixed this in commit
+  `e1acca6c`, which no release contains yet; the overlay port now applies its `src/` changes as
+  `accept-empty-cbor.patch`. It is to be dropped with the first libfido2 release that has the commit.
+- vcpkg baseline `2f8bf7a5` → `e86fd5fc` (2026-12-21), for the libcbor port.
+
+**Verification before the push** (Windows 11 Pro x64, not elevated). x64, x86 and ARM64 build with 0
+errors. libfido2's regression tests, with upstream's new ones for empty items (`e1acca6c`, `8a30dcc7`),
+built from the 1.17.0 source with this port's patches against libcbor 0.15.2: all nine programs pass; without
+the backport `regress_cred`, `regress_dev` and `regress_largeblob` fail. Native unit tests, x64 and x86: 686
+passed in seven binaries; `unittest-win32compat` stops at its symbolic-link test, which needs
+administrator rights (CI runs it). Crypto probes and 139 configuration round trips passed on x64 and x86.
+
+Not tested: a physical security key.
+
 ## 10.6.0.0 / Manager 2.5.0 (2026-12-14)
 
 OpenSSH 10.6p2 merged, with what an upgrade from 10.5.x needs on Windows. The libraries are unchanged.

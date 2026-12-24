@@ -20,8 +20,8 @@
     },
     {
       "name": "libcbor",
-      "version": "0.14.1"
+      "version": "0.15.2"
     }
   ],
-  "builtin-baseline": "2f8bf7a5bad48aaef99d80b221fca712f016ab8f"
+  "builtin-baseline": "e86fd5fc18b3154e28cde2a3376cf981fc6abf09"
 }

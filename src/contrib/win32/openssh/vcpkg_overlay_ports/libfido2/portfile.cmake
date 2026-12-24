@@ -7,6 +7,7 @@ vcpkg_from_github(
     PATCHES
         "fix_cmakelists.patch"
         "modify_output_name.patch"
+        "accept-empty-cbor.patch"
 )
 
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "static" LIBFIDO2_BUILD_STATIC)
