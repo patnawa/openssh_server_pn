@@ -27,6 +27,32 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
+## 10.6.2.0 / Manager 2.6.0 (not released yet)
+
+Manager 2.6.0: faster transfers with OpenSSH clients, and post-quantum key exchange made visible. The
+server and its libraries are those of 10.6.1.0.
+
+- **SFTP tab, *Faster transfers: offer AES ciphers only*.** OpenSSH clients choose
+  `chacha20-poly1305@openssh.com` first, although AES-GCM is two to three times as fast with the x64
+  package. The box writes `Ciphers` with sshd's default AES ciphers, so every client uses AES. It is off by
+  default, applies to all SSH connections, and is offered only with this project's x64 packages from
+  10.5.3.0 on. A `Ciphers` list of the administrator's own is left as it is.
+- **Dashboard, *Post-quantum*.** Shows whether sshd's effective settings offer post-quantum key exchange,
+  and which (`mlkem768x25519-sha256` and `sntrup761x25519-sha512` by default). A warning in red when
+  `KexAlgorithms` leaves them all out.
+- **Settings tab, *Post-quantum banner*.** Writes `post-quantum-banner.txt` next to `sshd_config` and fills in
+  *Banner file*; saving applies it. Clients then see, before login, that the server supports post-quantum
+  key exchange. The text is the same for every connection and does not say what that connection uses. It is
+  not written when the server offers none, and does not replace another banner.
+
+**Not changed: AES on ARM64 and x86.** LibreSSL 4.4.1 has no AES assembly for ARM64 or 32-bit x86 that
+could be switched on. Faster AES there needs new code in LibreSSL.
+
+**Verification before the push** (Windows 11 Pro x64, not elevated). Manager 2.6.0 built twice
+byte-identically; 335 unit tests (six new) and 49 GUI checks passed. Loopback with the built x64 `sshd` and
+`ssh` and default client settings: with the AES list the connection used `mlkem768x25519-sha256` and
+`aes128-gcm@openssh.com`, showed the banner before login, and ran a command.
+
 ## 10.6.1.0 (2026-12-24)
 
 libcbor 0.15.2, the one library that was behind upstream. OpenSSH stays at 10.6p2, and the package

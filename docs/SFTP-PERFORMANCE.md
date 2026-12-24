@@ -90,6 +90,9 @@ WinSCP shows it in its session log and under *Session → Server/Protocol Inform
 
 ### Make every client use AES
 
+With Manager 2.6.0 or later: tick *Faster transfers: offer AES ciphers only* on the SFTP tab and apply.
+By hand:
+
 When you cannot change the clients, the server can leave ChaCha20 out of the ciphers it offers.
 Clients that prefer it then take their next choice: AES-GCM for current OpenSSH clients, AES-CTR
 for OpenSSH 7 and older. In

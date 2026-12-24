@@ -112,7 +112,10 @@ namespace OpenSSHServerPNManager
         private List<AuthRule> _auRules = new List<AuthRule>(); // being edited
         private bool _auLoading;
         // sftp
-        private CheckBox _sfEnabled, _sfLog;
+        private Label _lblQuantum;
+        private CheckBox _sfEnabled, _sfLog, _sfAes;
+        private Label _sfSpeed;
+        private bool _sfAesFast; // this sshd uses the processor's AES instructions
         private Label _sfServer, _sfRulesNote, _sfResult, _sfPending;
         private ListView _lvSftp;
         private Button[] _sfRuleButtons;
@@ -571,6 +574,8 @@ namespace OpenSSHServerPNManager
             _lblSshd = row("SSH server (sshd)"); _lblSshd.Font = new Font(Font.FontFamily, Ui.Pt(11f), FontStyle.Bold);
             _lblAgent = row("Authentication agent"); _lblVersion = row("Version"); _lblListen = row("Listening on");
             _lblSessions = row("Active sessions"); _lblSftp = row("SFTP"); _lblFirewall = row("Firewall rule"); _lblConfig = row("Configuration");
+            _lblQuantum = row("Post-quantum"); _lblQuantum.Font = new Font(Font, FontStyle.Bold);
+            _tips.SetToolTip(_lblQuantum, "Protects recorded traffic against being decrypted later with a quantum computer. The client must support it too, as OpenSSH 9.0 or later does. The server logs a warning for a client that does not use it (OpenSSH 10.6).");
             root.Controls.Add(grid, 0, 0);
 
             var actions = Flow();
@@ -603,7 +608,7 @@ namespace OpenSSHServerPNManager
         {
             public ServiceState Sshd, Agent; public string Version; public int Port; public List<string> Listeners, Sessions;
             public FirewallRule Firewall; public bool ConfigExists, RestartPending; public List<HostKey> HostKeys;
-            public SftpState Sftp; public int SftpSessions; public ServerStateSnapshot State;
+            public SftpState Sftp; public int SftpSessions; public ServerStateSnapshot State; public string Kex;
         }
 
         private DashboardData CollectDashboard(SshdConfig cfg)
@@ -615,6 +620,7 @@ namespace OpenSSHServerPNManager
             d.Firewall = Firewall.Get();
             d.ConfigExists = File.Exists(Ssh.ConfigPath); d.RestartPending = Services.ChangedSinceStart(d.Sshd, Ssh.ConfigPath);
             d.HostKeys = HostKeys.List();
+            try { Ssh.EffectiveSettings().TryGetValue("kexalgorithms", out d.Kex); } catch (OperationCanceledException) { throw; } catch { d.Kex = null; }
             d.Sftp = SftpConfig.Read(cfg); d.SftpSessions = Sessions.SftpSessionCount();
             return d;
         }
@@ -646,6 +652,9 @@ namespace OpenSSHServerPNManager
             _lblConfig.Text = Ssh.ConfigPath + (!d.ConfigExists ? "  (not created yet; sshd copies sshd_config_default on first start)"
                             : d.RestartPending ? "   saved after sshd started: restart sshd to apply the changes" : "");
             _lblConfig.ForeColor = d.RestartPending ? Orange : ForeColor;
+            var pq = PostQuantum.State(d.Kex);
+            _lblQuantum.Text = PostQuantum.Describe(d.Kex);
+            _lblQuantum.ForeColor = pq == PostQuantumState.On ? Green : pq == PostQuantumState.Off ? Red : Orange;
             _btnStart.Enabled = sshd.Exists && sshd.Status != "Running"; _btnStop.Enabled = sshd.Status == "Running"; _btnRestart.Enabled = sshd.Status == "Running";
             TrayState(sshd, d.Sessions.Count);
             // Rebuilt only when the keys changed, so a selected row stays selected.
@@ -989,6 +998,8 @@ namespace OpenSSHServerPNManager
             bar.Controls.Add(Btn("Backups...", async (s, e) => await SafeAsync(RestoreBackup), 110));
             bar.Controls.Add(Btn("Reset to shipped defaults", async (s, e) => await SafeAsync(ResetToDefault), 190));
             _tips.SetToolTip(bar.Controls[0], "Ctrl+S");
+            bar.Controls.Add(Btn("Post-quantum banner", async (s, e) => await SafeAsync(UsePostQuantumBanner), 170));
+            _tips.SetToolTip(bar.Controls[5], "Fills in Banner file with a text that tells every client, before login, that this server supports post-quantum key exchange. Nothing changes until you save.");
             _tips.SetToolTip(bar.Controls[3], "Compare the backups kept at every save with the current file, and restore one.");
             _setPending = new Label { AutoSize = true, Margin = new Padding(12, 10, 4, 4), ForeColor = Orange };
             bar.Controls.Add(_setPending);
@@ -997,6 +1008,24 @@ namespace OpenSSHServerPNManager
             root.Controls.Add(bar, 0, 1);
             page.Controls.Add(root);
             return page;
+        }
+
+        /// <summary>Prepares the post-quantum login banner and fills in the Banner field; the usual Save applies it.</summary>
+        private async Task UsePostQuantumBanner()
+        {
+            var field = _fields["Banner"];
+            var own = PostQuantum.BannerValue(Path.Combine(Ssh.ConfigDir, PostQuantum.BannerName));
+            var now = field.Text.Trim();
+            if (now.Length > 0 && !now.Equals("none", StringComparison.OrdinalIgnoreCase) && now != own)
+                throw new ConfigException("A login banner is configured already: " + now + "\n\nsshd shows one file only. Add the post-quantum lines to that file, or clear Banner file first.");
+            string value = null;
+            await BgAsync("Preparing the banner...", () =>
+            {
+                string kex; Ssh.EffectiveSettings().TryGetValue("kexalgorithms", out kex);
+                value = PostQuantum.PrepareBanner(Ssh.ConfigDir, kex);
+            });
+            field.Text = value;
+            Status("Post-quantum banner filled in. Save and restart sshd to show it to clients; edit " + PostQuantum.BannerName + " to change the text");
         }
 
         /// <summary>Shows sshd_config on the Settings tab. keepEdits: fields changed and not saved keep what was typed.</summary>
@@ -2116,14 +2145,12 @@ namespace OpenSSHServerPNManager
             top.Controls.Add(Lbl("SFTP server", true));
             _sfEnabled = new CheckBox { Text = "SFTP: clients such as WinSCP, FileZilla and sftp can transfer files (the sftp subsystem)", AutoSize = true, Margin = new Padding(16, 4, 4, 1) };
             _sfLog = new CheckBox { Text = "Log file transfers: each file uploaded, downloaded, renamed or removed, with the bytes, in the OpenSSH event log", AutoSize = true, Margin = new Padding(16, 1, 4, 1) };
-            top.Controls.Add(_sfEnabled); top.Controls.Add(_sfLog);
+            _sfAes = new CheckBox { Text = "Faster transfers: offer AES ciphers only, so that sftp and scp use them too", AutoSize = true, Margin = new Padding(16, 1, 4, 1) };
+            top.Controls.Add(_sfEnabled); top.Controls.Add(_sfLog); top.Controls.Add(_sfAes);
             _sfServer = new Label { AutoSize = true, MaximumSize = new Size(Ui.Px(980), 0), Margin = new Padding(16, 6, 4, 1), ForeColor = Theme.Muted };
             top.Controls.Add(_sfServer);
-            top.Controls.Add(new Label
-            {
-                AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(Ui.Px(980), 0), Margin = new Padding(16, 2, 4, 6),
-                Text = "Speed: the client chooses the cipher. On x64 processors the AES ciphers are the fastest, up to twice chacha20-poly1305: WinSCP and FileZilla use AES by default; with sftp and scp add -c aes128-gcm@openssh.com. Compression slows transfers down on a fast network."
-            });
+            _sfSpeed = new Label { AutoSize = true, ForeColor = Theme.Muted, MaximumSize = new Size(Ui.Px(980), 0), Margin = new Padding(16, 2, 4, 6) };
+            top.Controls.Add(_sfSpeed);
             root.Controls.Add(top, 0, 0);
 
             var head = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Dock = DockStyle.Top };
@@ -2174,7 +2201,8 @@ namespace OpenSSHServerPNManager
             root.Controls.Add(bar, 0, 6);
 
             EventHandler changed = (s, e) => { if (!_sfLoading) UpdateSftpUi(); };
-            _sfEnabled.CheckedChanged += changed; _sfLog.CheckedChanged += changed;
+            _sfEnabled.CheckedChanged += changed; _sfLog.CheckedChanged += changed; _sfAes.CheckedChanged += changed;
+            _tips.SetToolTip(_sfAes, "Ciphers " + SftpConfig.AesCiphers.Replace(",", ", ") + ". Leaves out chacha20-poly1305, the first choice of OpenSSH clients. Applies to every SSH connection, not only SFTP; a client without any AES cipher can no longer connect.");
             _tips.SetToolTip(_sfEnabled, "Subsystem sftp sftp-server.exe. Off: no SFTP at all, also not for the SFTP-only accounts below.");
             _tips.SetToolTip(_sfLog, "sftp-server -l INFO: the OpenSSH/Operational event log gets a line for every file opened and closed (with the bytes read and written), renamed and removed. See the Logs tab.");
             page.Controls.Add(root);
@@ -2184,9 +2212,10 @@ namespace OpenSSHServerPNManager
         private void LoadSftp()
         {
             _sfFile = SftpConfig.Read(_cfg);
+            _sfAesFast = SftpConfig.AesIsFastHere();
             _sfRules = _sfFile.Rules.Select(r => r.Clone()).ToList();
             _sfLoading = true;
-            try { _sfEnabled.Checked = _sfFile.Enabled; _sfLog.Checked = _sfFile.Enabled && _sfFile.LogTransfers; }
+            try { _sfEnabled.Checked = _sfFile.Enabled; _sfLog.Checked = _sfFile.Enabled && _sfFile.LogTransfers; _sfAes.Checked = _sfFile.AesOnly; }
             finally { _sfLoading = false; }
             FillSftpRules();
             UpdateSftpUi();
@@ -2222,6 +2251,11 @@ namespace OpenSSHServerPNManager
         private void UpdateSftpUi()
         {
             _sfLog.Enabled = _sfEnabled.Checked;
+            // Can always be switched off again, also after a move to a package where AES is not the fast choice.
+            _sfAes.Enabled = !_sfFile.CustomCiphers && (_sfAesFast || _sfAes.Checked || _sfFile.AesOnly);
+            _sfSpeed.Text = _sfFile.CustomCiphers ? "Speed: sshd_config has its own Ciphers list (" + _sfFile.Ciphers + "), which is left as it is; change it on the Settings tab."
+                : !_sfAesFast ? "Speed: the client chooses the cipher. The AES ciphers are the fastest with the x64 package of OpenSSH Server PN 10.5.3.0 or later only; with this sshd they may be slower than chacha20-poly1305. Compression slows transfers down on a fast network."
+                : "Speed: the client chooses the cipher. With this sshd the AES ciphers are the fastest, two to three times chacha20-poly1305. WinSCP and FileZilla use AES by default; sftp and scp need the box above, or -c aes128-gcm@openssh.com. Compression slows transfers down on a fast network.";
             var level = _sfFile.Subsystem == null ? null : SftpConfig.LogLevel(_sfFile.Subsystem);
             _sfServer.Text = _sfFile.Subsystem == null
                 ? "sshd_config has no Subsystem sftp line, so SFTP is off."
@@ -2240,13 +2274,14 @@ namespace OpenSSHServerPNManager
         private bool SftpEdited()
         {
             if (_sfEnabled.Checked != _sfFile.Enabled) return true;
+            if (!_sfFile.CustomCiphers && _sfAes.Checked != _sfFile.AesOnly) return true;
             if (_sfEnabled.Checked && _sfLog.Checked != _sfFile.LogTransfers) return true;
             return _sfRules.Count != _sfFile.Rules.Count || _sfRules.Where((r, i) => !r.SameAs(_sfFile.Rules[i])).Any();
         }
 
         private static bool SameSftp(SftpState a, SftpState b)
         {
-            return a.RulesProblem == b.RulesProblem && a.Subsystem == b.Subsystem && a.Rules.Count == b.Rules.Count && a.Rules.Where((r, i) => !r.SameAs(b.Rules[i])).Count() == 0;
+            return a.RulesProblem == b.RulesProblem && a.Subsystem == b.Subsystem && a.Ciphers == b.Ciphers && a.Rules.Count == b.Rules.Count && a.Rules.Where((r, i) => !r.SameAs(b.Rules[i])).Count() == 0;
         }
 
         private void AddSftpRule()
@@ -2292,6 +2327,7 @@ namespace OpenSSHServerPNManager
         {
             var cand = _cfg.Copy();
             SftpConfig.Apply(cand, _sfEnabled.Checked, _sfEnabled.Checked && _sfLog.Checked, _sfFile.RulesProblem == null ? _sfRules : null);
+            SftpConfig.SetAesOnly(cand, _sfAes.Checked);
             return cand;
         }
 
@@ -2362,7 +2398,10 @@ namespace OpenSSHServerPNManager
             var rules = _sfFile.RulesProblem != null ? "The section of SFTP-only accounts edited by hand is left as it is."
                       : _sfRules.Count == 0 ? "No SFTP-only accounts."
                       : string.Join("\n", _sfRules.Select((r, i) => (i + 1) + ". " + r.Kind + " " + r.Name + ": SFTP only, " + r.Describe()));
-            var text = (warning != null ? "Warning: " + warning + "\n\n" : "") + "Apply these SFTP settings and restart sshd?\n\nSFTP: " + (enabled ? "on" + (log ? ", file transfers logged" : ", file transfers not logged") : "off") + ".\n" + rules +
+            var ciphers = _sfFile.CustomCiphers || _sfAes.Checked == _sfFile.AesOnly ? ""
+                        : _sfAes.Checked ? "Ciphers, for every SSH connection: AES only. A client without any AES cipher can no longer connect.\n"
+                        : "Ciphers, for every SSH connection: sshd's default list again.\n";
+            var text = (warning != null ? "Warning: " + warning + "\n\n" : "") + "Apply these SFTP settings and restart sshd?\n\nSFTP: " + (enabled ? "on" + (log ? ", file transfers logged" : ", file transfers not logged") : "off") + ".\n" + ciphers + rules +
                        (steps.Count > 0 ? "\n\nFolders:\n" + string.Join("\n", steps.Select(s => "- " + s.Text)) : "") +
                        "\n\nsshd_config is backed up first. Connected sessions stay connected.";
             if (MessageBox.Show(this, text, Program.AppName, MessageBoxButtons.YesNo, warning != null ? MessageBoxIcon.Warning : MessageBoxIcon.Question,

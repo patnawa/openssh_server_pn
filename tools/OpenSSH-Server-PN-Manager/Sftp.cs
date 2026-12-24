@@ -50,6 +50,11 @@ namespace OpenSSHServerPNManager
         /// <summary>ForceCommand and ChrootDirectory in Match blocks outside the section, e.g. "line 57, Match User bob: ForceCommand internal-sftp".</summary>
         public List<string> OtherMatchSettings = new List<string>();
         public bool Enabled { get { return Subsystem != null; } }
+        /// <summary>The top-level Ciphers value as written, or null when sshd uses its default list.</summary>
+        public string Ciphers;
+        public bool AesOnly { get { return SftpConfig.IsAesOnly(Ciphers); } }
+        /// <summary>A Ciphers list of the administrator's own: the SFTP tab shows it and leaves it as it is.</summary>
+        public bool CustomCiphers { get { return Ciphers != null && !AesOnly; } }
     }
 
     /// <summary>
@@ -76,9 +81,51 @@ namespace OpenSSHServerPNManager
         private static readonly string[] OptionalKeywords = { "AuthorizedKeysFile" };
         private static readonly string[] SftpKeywords = { "ForceCommand", "ChrootDirectory" };
 
+        /// <summary>
+        /// sshd's default ciphers without chacha20-poly1305, AES-GCM first. The client's order decides, so leaving ChaCha20 out
+        /// is what makes OpenSSH clients, which prefer it, use AES-GCM; CTR stays for clients without GCM.
+        /// </summary>
+        public const string AesCiphers = "aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr";
+
+        internal static bool IsAesOnly(string ciphers) { return ciphers != null && ciphers.Trim().Trim('"') == AesCiphers; }
+
+        /// <summary>
+        /// Offers the AES ciphers only, or goes back to sshd's default list. A list of the administrator's own is never
+        /// replaced or removed; nothing is written when the setting is already as wanted.
+        /// </summary>
+        public static void SetAesOnly(SshdConfig cfg, bool on)
+        {
+            var now = cfg.Get("Ciphers");
+            if (now != null && !IsAesOnly(now) || on == IsAesOnly(now)) return;
+            cfg.Set("Ciphers", on ? AesCiphers : "");
+        }
+
+        /// <summary>
+        /// Whether AES is the fast choice with this sshd: the x64 packages of this project from 10.5.3.0 on use the processor's
+        /// AES instructions. Its x86 and ARM64 packages, earlier versions and other builds of OpenSSH are not known to.
+        /// </summary>
+        internal static bool AesIsFast(string arch, string company, Version version)
+        {
+            return arch == "x64" && company == "OpenSSH Server PN" && version != null && version >= new Version(10, 5, 3, 0);
+        }
+
+        /// <summary>AesIsFast for the installed sshd.exe; false when it cannot be read.</summary>
+        internal static bool AesIsFastHere()
+        {
+            try
+            {
+                var path = Ssh.Exe("sshd.exe");
+                var header = new byte[4096]; int n;
+                using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) n = f.Read(header, 0, header.Length);
+                var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+                return AesIsFast(Updates.PeArch(header.Take(n).ToArray()), v.CompanyName, new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart, v.FilePrivatePart));
+            }
+            catch { return false; }
+        }
+
         public static SftpState Read(SshdConfig cfg)
         {
-            var st = new SftpState { Subsystem = cfg.GetSubsystem("sftp") };
+            var st = new SftpState { Subsystem = cfg.GetSubsystem("sftp"), Ciphers = cfg.Get("Ciphers") };
             st.LogTransfers = st.Subsystem != null && LogsTransfers(st.Subsystem);
             int begin, end;
             st.RulesProblem = FindRegion(cfg.Lines, out begin, out end);

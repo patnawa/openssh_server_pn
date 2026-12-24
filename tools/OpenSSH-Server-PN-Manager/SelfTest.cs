@@ -59,6 +59,7 @@ namespace OpenSSHServerPNManager
                 FollowUpGuiTests.Run(test, tmpDir);
                 FollowUpClientTests.Run(test, tmpDir);
                 SftpConfigurationTests.Run(test);
+                SftpConfigurationTests.RunCiphers(test);
                 RemainingAreaTests.Run(test, tmpDir);
                 UpdateTests.Run(test, tmpDir);
                 if (!unitOnly) Server(test, tmpDir);
