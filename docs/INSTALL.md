@@ -288,7 +288,7 @@ or a last day, without another change to `sshd_config`. Its *Transfers* window l
 exchanged. See [the manager's README](../tools/OpenSSH-Server-PN-Manager/README.md#sftp-partners).
 
 The client chooses the cipher, and the cipher decides the speed. On x64, from the packages of
-10.5.3.0 on, `aes128-gcm@openssh.com` and `aes256-gcm@openssh.com` are the fastest, about twice
+10.5.3.0 on, `aes128-gcm@openssh.com` and `aes256-gcm@openssh.com` are the fastest, two to three times
 `chacha20-poly1305@openssh.com`, the first choice of OpenSSH clients: add
 `-c aes128-gcm@openssh.com` to `sftp` and `scp`, or `Ciphers aes128-gcm@openssh.com,...` to the
 client's `ssh_config`. WinSCP and FileZilla use AES by default. Compression (`-C`) slows transfers

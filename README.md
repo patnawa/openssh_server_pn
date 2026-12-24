@@ -1,31 +1,32 @@
 # OpenSSH Server PN
 
-## Downloads: 10.6.0.0 / Manager 2.5.0
+## Downloads: 10.6.2.0 / Manager 2.6.0
 
-Published **14 December 2026** as unsigned regular releases.
-**Manager 2.5.0 is Latest.**
+Published **24 December 2026** as unsigned regular releases.
+**Manager 2.6.0 is Latest.**
 
-**Manager 2.5.0:** [Download the EXE](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.5.0/OpenSSHServerPNManager.exe)
-and its **[required `.exe.config` file](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.5.0/OpenSSHServerPNManager.exe.config)**.
-Save both files in the same folder. [Manager release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.5.0)
-and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.5.0/SHA256SUMS.txt).
+**Manager 2.6.0:** [Download the EXE](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.6.0/OpenSSHServerPNManager.exe)
+and its **[required `.exe.config` file](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.6.0/OpenSSHServerPNManager.exe.config)**.
+Save both files in the same folder. [Manager release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.6.0)
+and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-manager-v2.6.0/SHA256SUMS.txt).
 
-**Server and client packages 10.6.0.0:** [x64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.0.0/OpenSSH-Win64-v10.6.0.0.msi),
-[x86 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.0.0/OpenSSH-Win32-v10.6.0.0.msi),
-[ARM64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.0.0/OpenSSH-ARM64-v10.6.0.0.msi).
-[Product release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.6.0.0)
-and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.0.0/SHA256SUMS.txt).
+**Server and client packages 10.6.2.0:** [x64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.2.0/OpenSSH-Win64-v10.6.2.0.msi),
+[x86 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.2.0/OpenSSH-Win32-v10.6.2.0.msi),
+[ARM64 MSI](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.2.0/OpenSSH-ARM64-v10.6.2.0.msi).
+[Product release notes](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.6.2.0)
+and [SHA256SUMS.txt](https://github.com/patnawa/openssh_server_pn/releases/download/release-v10.6.2.0/SHA256SUMS.txt).
 
-**What changed:** OpenSSH is now **10.6p2** (from 10.5p1), with its security fixes. Post-quantum key
-exchange is unchanged and on by default (`mlkem768x25519-sha256` first, `sntrup761x25519-sha512`;
-`mlkem768nistp256-sha256` available with `KexAlgorithms +`); new is the server's warning for a client
-whose key exchange is not post-quantum. The libraries are unchanged: they are the latest releases
-(libcbor 0.15 is not compatible with libfido2 1.17.0). Details in the [changelog](docs/CHANGELOG.md).
+**What changed:** Manager 2.6.0 shows on its Dashboard whether the server offers **post-quantum key
+exchange** (it does by default: `mlkem768x25519-sha256`), can prepare a login banner that says so, and has
+an option that makes every client use the faster AES ciphers. Both new settings are off by default. The
+server is OpenSSH 10.6p2; [10.6.1.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.6.1.0),
+published the same day, updated libcbor to 0.15.2, so every library is the latest release. Details in the
+[changelog](docs/CHANGELOG.md).
 
 **Upgrading from 10.5.x with ML-DSA keys:** OpenSSH 10.6 renamed the key type from the experimental
 `ssh-mldsa44-ed25519@openssh.com` to `ssh-mldsa44-ed25519` and reads neither the old name nor old key
 files. Generate such user keys again and replace their `authorized_keys` lines; the server sets its old
-ML-DSA host key aside and creates a new one (other key types are unaffected). Use Manager 2.5.0 with
+ML-DSA host key aside and creates a new one (other key types are unaffected). Use Manager 2.5.0 or later with
 this version: 2.4.0 fails its test logins against OpenSSH 10.6.
 
 **Cannot connect after installing?** On Windows 10 and 11 the firewall rule covers Domain and Private
@@ -38,28 +39,29 @@ installation, confirm that the folder does not exist or is owned by SYSTEM/Admin
 writable by other users. The installer does not check this yet.
 
 These are **unsigned regular releases**, assembled from the exact GitHub-hosted
-build artifacts for source [5d82a86](https://github.com/patnawa/openssh_server_pn/commit/5d82a867d7836523d3551fe3be01b27ff8fad2fb).
+build artifacts for source [d5ebfb6](https://github.com/patnawa/openssh_server_pn/commit/d5ebfb694f5a71154ad070cd30957884f7a1abb9).
 They have no Authenticode publisher signature or cryptographic build attestation. Compare
 download hashes with the release's `SHA256SUMS.txt`. See the
 [release policy](docs/RELEASING.md#unsigned-regular-releases).
 
-The [full product run](https://github.com/patnawa/openssh_server_pn/actions/runs/49282653871) passed
-all required gates: the Manager's **329 unit tests and 49 GUI checks** (built twice, byte-identical);
+The [full product run](https://github.com/patnawa/openssh_server_pn/actions/runs/51555679427) passed
+all required gates: the Manager's **335 unit tests and 49 GUI checks** (built twice, byte-identical);
 x64/x86/ARM64 builds with 767 native unit tests each, crypto probes, 139 configuration round trips and
 188 installer script checks per architecture; and all four installation lanes (Server 2022, Server 2025,
-PowerShell 2.0 and Windows 11 ARM64), each passing **378 installed self-tests**, SYSTEM
+PowerShell 2.0 and Windows 11 ARM64), each passing **384 installed self-tests**, SYSTEM
 process-termination recovery, client-only, authentication, SSH/SFTP and installer lifecycle checks.
 Pester: 159 passed, 0 failed, 1 skipped. Signing, actual reboot and GUI-click recovery, other-account
-UAC, manual accessibility/multiple-monitor acceptance, a failed or cancelled uninstall, an update
+UAC, manual accessibility/multiple-monitor acceptance, a failed or cancelled uninstall, the new settings
+applied from an elevated Manager window, a physical FIDO security key, an update
 installed through the Manager's question, and a real upgrade from an installed 10.5.x (the step that
 sets the old ML-DSA host key aside was tested on its own) remain pending. See the [validation record and VM guide](docs/VALIDATION.md).
 
 | Release file | SHA-256 |
 |---|---|
-| `OpenSSHServerPNManager.exe` (2.5.0) | `CABFA746FEC779EF09620A405ADC4E99DC91AAC7EC9F782B5042296DE34B8A1C` |
-| `OpenSSH-Win64-v10.6.0.0.msi` | `59cd3503d04769fa91fc2fd0808f00bab123df597a5769100af41ce832ebf0e3` |
-| `OpenSSH-Win32-v10.6.0.0.msi` | `05ada3ec018f6ab2f046617442332c52da5a55ef5877c33ec79ee7f678c81d30` |
-| `OpenSSH-ARM64-v10.6.0.0.msi` | `ef4b0aca3955dbe7ceaf159e460a9d6a084c1f98393a14b20709e470f977c4d9` |
+| `OpenSSHServerPNManager.exe` (2.6.0) | `8900ce4407c65061db20944809efcb8909125c07272a23bebb1b6a71a592b1f1` |
+| `OpenSSH-Win64-v10.6.2.0.msi` | `747e25b3cf5e3b9586a673148134699bb8f8b294b93954bf4d36cdf6ddbb449c` |
+| `OpenSSH-Win32-v10.6.2.0.msi` | `9906f213d8f0af72518f15f27b326bc8d61be17c5a2fb9d457f24abe51b4c1f1` |
+| `OpenSSH-ARM64-v10.6.2.0.msi` | `14fe33fd2430d603289fea4f51fe1fa3c665b80bab0345ddad554f51266d66a1` |
 
 The build of each of the three MSIs verified that it contains the tested executable above.
 
@@ -88,7 +90,7 @@ you have set up keys; the manager's setup wizard switches them off for administr
 
 | Folder | Contents |
 |---|---|
-| `src/` | The server and client source: OpenSSH 10.6p2 with the Windows port, the vendored-library manifest (LibreSSL 4.4.1, libfido2 1.17.0, libcbor 0.14.1, zlib 1.4) and the WiX installer. The repository history starts on 26 September 2026; the earlier history, with upstream OpenSSH's, is kept outside the repository for merging new OpenSSH releases ([BUILDING.md](docs/BUILDING.md#2-layout)) |
+| `src/` | The server and client source: OpenSSH 10.6p2 with the Windows port, the vendored-library manifest (LibreSSL 4.4.1, libfido2 1.17.0, libcbor 0.15.2, zlib 1.4) and the WiX installer. The repository history starts on 26 September 2026; the earlier history, with upstream OpenSSH's, is kept outside the repository for merging new OpenSSH releases ([BUILDING.md](docs/BUILDING.md#2-layout)) |
 | `tools/OpenSSH-Server-PN-Manager/` | [OpenSSH Server PN Manager](tools/OpenSSH-Server-PN-Manager/README.md), the management console (C# source, build script, the built executable) |
 | `docs/` | Installation, compatibility, building, releasing, changelog, feature audit and roadmap |
 | `.github/`, `tools/release/` | CI (build, unit and install tests of the packages, the management console), release tooling (SBOM, upstream version check) |
@@ -198,17 +200,17 @@ the SHA-256 hash before installing (`Get-FileHash .\OpenSSH-Win64-v10.5.4.0.msi`
 [docs/INSTALL.md](docs/INSTALL.md#1-choose-a-package)). `gh attestation verify <file> --repo patnawa/openssh_server_pn`
 shows that a file was built by this repository's workflow. Anyone can rebuild them with
 [docs/BUILDING.md](docs/BUILDING.md). Installed, the product appears as *OpenSSH Server PN* in
-*Apps & features*, and the server identifies itself as `SSH-2.0-OpenSSH_for_Windows_10.5 OpenSSH-Server-PN`.
+*Apps & features*, and the server identifies itself as `SSH-2.0-OpenSSH_for_Windows_10.6 OpenSSH-Server-PN`.
 
-Component versions of 10.6.0.0:
+Component versions of 10.6.2.0:
 
 | Component | Version | Note |
 |---|---|---|
-| OpenSSH | 10.6p2, file version 10.6.0.0 | Four releases ahead of the Windows port's `latestw_all` branch (10.2p1). How the 10.3, 10.4, 10.5 and 10.6 releases were merged is in the changelog |
+| OpenSSH | 10.6p2, file version 10.6.2.0 | Four releases ahead of the Windows port's `latestw_all` branch (10.2p1). How the 10.3, 10.4, 10.5 and 10.6 releases were merged is in the changelog |
 | LibreSSL | 4.4.1 (2026-11-11) | The official 10.0.0.0 Windows package shipped 4.2.0, without AES-NI. x64: with the CPU detection for Visual Studio builds, so AES-NI and PCLMULQDQ are used. ARM64: with LibreSSL's own workaround (since 4.3.3) for the compiler defect ([libressl/portable#1403](https://github.com/libressl/portable/issues/1403)) |
-| libfido2 | 1.17.0 (2026-04-15) | Includes YSA-2026-01 (restricted `webauthn.dll` search path) |
-| libcbor, zlib | 0.14.1, 1.4 | Both security releases (libcbor GHSA-frh9-3gqx-pqg2 and GHSA-pj89-8hch-p7vp; zlib CVE-2026-85091 and others) |
-| Installer | WiX 3.14 | Removes whatever is installed first, installs OpenSSH Server PN Manager 2.5.0; see below |
+| libfido2 | 1.17.0 (2026-04-15) | Includes YSA-2026-01 (restricted `webauthn.dll` search path). With upstream commit `e1acca6c`, which libcbor 0.15 needs |
+| libcbor, zlib | 0.15.2, 1.4 | With the fixes of the earlier security releases (libcbor GHSA-frh9-3gqx-pqg2 and GHSA-pj89-8hch-p7vp; zlib CVE-2026-85091 and others) |
+| Installer | WiX 3.14 | Removes whatever is installed first, installs OpenSSH Server PN Manager 2.6.0; see below |
 
 Highlights of OpenSSH 10.3 to 10.5 on the server side: a GSSAPI pre-authentication
 denial-of-service fix, complete `PubkeyAcceptedAlgorithms` enforcement for ECDSA keys, the

@@ -220,8 +220,9 @@ Match all
   subsystem command stays intact when editing account rules.
 - Speed: the client chooses the cipher. With LibreSSL's AES-NI code in use (10.5.3.0 and later),
   `aes128-gcm@openssh.com` and `aes256-gcm@openssh.com` move files over SFTP about 3.5 times as fast
-  as with the 10.5.2.0 packages, and up to twice as fast as `chacha20-poly1305@openssh.com`, the first
-  choice of OpenSSH clients. WinSCP and FileZilla use AES by default; with `sftp` and `scp`, add
+  as with the 10.5.2.0 packages, and two to three times as fast as `chacha20-poly1305@openssh.com`, the first
+  choice of OpenSSH clients. WinSCP and FileZilla use AES by default; with `sftp` and `scp`, tick
+  *Faster transfers* on the SFTP tab (Manager 2.6.0 and later) or add
   `-c aes128-gcm@openssh.com`. [docs/SFTP-PERFORMANCE.md](../../docs/SFTP-PERFORMANCE.md) has the measurements, the
   settings for each client and a speed test.
 

@@ -2,10 +2,17 @@
 
 All builds of this project, newest first. Each entry lists the source, the library versions,
 every change to the packaging, and how the result was verified. The current regular
-releases are [product 10.5.11.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.11.0)
-and [Manager 2.3.5](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.3.5).
-Both were published on **28 November 2026**, with **Manager 2.3.5 marked Latest**.
+releases are [product 10.6.2.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.6.2.0)
+and [Manager 2.6.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.6.0).
+Both were published on **24 December 2026**, with **Manager 2.6.0 marked Latest**.
 Earlier regular GitHub releases:
+[release-v10.6.1.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.6.1.0) (with Manager 2.5.0),
+[release-v10.6.0.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.6.0.0) (with Manager 2.5.0),
+[release-manager-v2.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.5.0),
+[release-v10.5.12.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.12.0) (with Manager 2.4.0),
+[release-manager-v2.4.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.4.0),
+[release-v10.5.11.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.11.0) (with Manager 2.3.5),
+[release-manager-v2.3.5](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.3.5),
 [release-v10.5.10.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.10.0) (with Manager 2.3.4),
 [release-manager-v2.3.4](https://github.com/patnawa/openssh_server_pn/releases/tag/release-manager-v2.3.4),
 [release-v10.5.9.0](https://github.com/patnawa/openssh_server_pn/releases/tag/release-v10.5.9.0) (with Manager 2.3.3),
@@ -27,7 +34,7 @@ Server PN Manager 2.0.0), [manager-v2.0.0](https://github.com/patnawa/openssh_se
 1.5.0) and [manager-v1.5.0](https://github.com/patnawa/openssh_server_pn/releases/tag/manager-v1.5.0);
 the builds before them were not published.
 
-## 10.6.2.0 / Manager 2.6.0 (not released yet)
+## 10.6.2.0 / Manager 2.6.0 (2026-12-24)
 
 Manager 2.6.0: faster transfers with OpenSSH clients, and post-quantum key exchange made visible. The
 server and its libraries are those of 10.6.1.0.
@@ -52,6 +59,25 @@ could be switched on. Faster AES there needs new code in LibreSSL.
 byte-identically; 335 unit tests (six new) and 49 GUI checks passed. Loopback with the built x64 `sshd` and
 `ssh` and default client settings: with the AES list the connection used `mlkem768x25519-sha256` and
 `aes128-gcm@openssh.com`, showed the banner before login, and ran a command.
+
+[GitHub Actions run 51555679427](https://github.com/patnawa/openssh_server_pn/actions/runs/51555679427) (source `d5ebfb6`;
+merge commit `3d5d048` of pull request #29 with the identical tree) passed every required job: 335 Manager unit
+tests, 49 GUI checks and 13 installer-fixture checks; x64, x86 and ARM64 with 767 native unit tests, 139
+configuration round trips and 188 installer script checks each; four installation lanes (Server 2022, Server
+2025, Server 2022 with PowerShell 2.0, Windows 11 ARM64) with 384 installed self-tests each. Pester: 159
+passed, 0 failed, 1 skipped. Published as `release-v10.6.2.0` and `release-manager-v2.6.0` (Manager Latest).
+
+Not tested: the new settings applied from an elevated Manager window to an installed service.
+
+| File | SHA-256 |
+|---|---|
+| `OpenSSHServerPNManager.exe` (2.6.0) | `8900ce4407c65061db20944809efcb8909125c07272a23bebb1b6a71a592b1f1` |
+| `OpenSSH-Win64-v10.6.2.0.msi` | `747e25b3cf5e3b9586a673148134699bb8f8b294b93954bf4d36cdf6ddbb449c` |
+| `OpenSSH-Win32-v10.6.2.0.msi` | `9906f213d8f0af72518f15f27b326bc8d61be17c5a2fb9d457f24abe51b4c1f1` |
+| `OpenSSH-ARM64-v10.6.2.0.msi` | `14fe33fd2430d603289fea4f51fe1fa3c665b80bab0345ddad554f51266d66a1` |
+
+Product codes: Win64 `{0F4A0225-4C9E-48D8-BDC0-22D7623E97E1}`, Win32 `{E5A84AEC-305B-4CF3-8030-BAEE08DAC63D}`,
+ARM64 `{48454313-B865-4DF5-A96D-45C80E84115E}`.
 
 ## 10.6.1.0 (2026-12-24)
 
@@ -80,7 +106,24 @@ the backport `regress_cred`, `regress_dev` and `regress_largeblob` fail. Native 
 passed in seven binaries; `unittest-win32compat` stops at its symbolic-link test, which needs
 administrator rights (CI runs it). Crypto probes and 139 configuration round trips passed on x64 and x86.
 
+[GitHub Actions run 51552408268](https://github.com/patnawa/openssh_server_pn/actions/runs/51552408268) (source `065a5e4`;
+merge commit `ca3906c` of pull request #28 with the identical tree) passed every required job: 329 Manager unit
+tests, 49 GUI checks and 13 installer-fixture checks; x64, x86 and ARM64 with 767 native unit tests, 139
+configuration round trips and 188 installer script checks each; four installation lanes (Server 2022, Server
+2025, Server 2022 with PowerShell 2.0, Windows 11 ARM64) with 378 installed self-tests each. Pester: 159
+passed, 0 failed, 1 skipped. Published as `release-v10.6.1.0`.
+
 Not tested: a physical security key.
+
+| File | SHA-256 |
+|---|---|
+| `OpenSSHServerPNManager.exe` (2.5.0, unchanged) | `cabfa746fec779ef09620a405adc4e99dc91aac7ec9f782b5042296de34b8a1c` |
+| `OpenSSH-Win64-v10.6.1.0.msi` | `ca29330ad96b653638892f664f62c443b262dbc3fd235660186e8f6075842371` |
+| `OpenSSH-Win32-v10.6.1.0.msi` | `41cdc234e6580fc9fad4fc621b4914b979f0e3e765e9f8b1e9fef7cc3755ec98` |
+| `OpenSSH-ARM64-v10.6.1.0.msi` | `56587959ff4e60ad88a7834ee4c79f7e777f61e5fd08cf51b793fcf95fae0ab8` |
+
+Product codes: Win64 `{8480C332-59A3-4570-B888-C46144CBF564}`, Win32 `{70FF7E27-926D-4565-A0AC-EF2144D29ED4}`,
+ARM64 `{45215B5A-5E78-400E-82E1-6C6451D5B401}`.
 
 ## 10.6.0.0 / Manager 2.5.0 (2026-12-14)
 
